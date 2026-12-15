@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+
+/* Colours, fonts and radii from Figma go in here as design tokens. */
+@theme {
+}
