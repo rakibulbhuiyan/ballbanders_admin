@@ -1,0 +1,44 @@
+import type { ButtonHTMLAttributes } from 'react';
+import { cn } from '@/lib/cn';
+
+/** Figma "Admin / Button", Primary: the lime pill. Also used on links that look like it. */
+export const primaryButtonClass =
+  'flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-lime px-5 py-3 text-[13px] font-semibold text-ink transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60';
+
+const compactClass =
+  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60';
+const mediumClass = `${compactClass} px-5 py-2.5 leading-4 font-semibold`;
+
+/** The small buttons in page headers, cards and pop-ups. For buttons and links. */
+export const compactButtonClass = {
+  /** "+ New booking" */
+  primary: `${mediumClass} bg-lime text-ink hover:brightness-95`,
+  /** "Export CSV" */
+  outline: `${mediumClass} border border-ink/12 bg-white text-ink hover:bg-canvas`,
+  danger: `${mediumClass} bg-danger text-white hover:brightness-95`,
+  /** "View all" */
+  small: `${compactClass} border border-line px-3 py-1.5 leading-[1.4] font-medium text-ink hover:bg-canvas`,
+};
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Disables the button while a call is running. */
+  loading?: boolean;
+};
+
+export function Button({
+  className,
+  loading = false,
+  disabled,
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      {...props}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn(primaryButtonClass, className)}
+    />
+  );
+}

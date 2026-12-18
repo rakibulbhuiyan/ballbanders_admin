@@ -1,0 +1,102 @@
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** US cents as dollars: 145000 is "$1,450", 1050 is "$10.50". */
+export function money(cents: number) {
+  return (cents / 100).toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  });
+}
+
+/** The other way round: "$1,050.50" is 105050. Null when it is not an amount. */
+export function parseMoney(text: string) {
+  const value = text.replace(/[$,\s]/g, '');
+  return /^\d+(\.\d{1,2})?$/.test(value)
+    ? Math.round(Number(value) * 100)
+    : null;
+}
+
+/** "1 player", "3 players", "2 matches". */
+export function count(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "R-1045", "R-1045 and R-1046", "1, 2, and 3". */
+export function listLabel(items: (string | number)[]) {
+  return new Intl.ListFormat('en-US').format(items.map(String));
+}
+
+/** "Oct 20" */
+export function shortDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** "Sat, Oct 24" or "Saturday, Oct 24" */
+export function dayLabel(date: Date | string, weekday: 'short' | 'long') {
+  return new Date(date).toLocaleDateString('en-US', {
+    weekday,
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** "1:00 PM", in the viewer's time zone unless another one is given. */
+export function timeLabel(iso: string, timeZone?: string) {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  });
+}
+
+/** "Thu, Oct 22 · 11:20 AM" */
+export const dateTimeLabel = (iso: string) =>
+  `${dayLabel(iso, 'short')} · ${timeLabel(iso)}`;
+
+/** "5 min ago", "4 h ago", "Yesterday", "3 days ago". */
+export function timeAgo(iso: string, now = new Date()) {
+  const then = new Date(iso);
+  const elapsed = now.getTime() - then.getTime();
+  if (elapsed < MINUTE) return 'Just now';
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} h ago`;
+
+  const midnight = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const days = Math.round((midnight(now) - midnight(then)) / DAY);
+  return days === 1 ? 'Yesterday' : `${days} days ago`;
+}
+
+/** "Link expires in 5h", "Link expires in 20m" or "Link expired". */
+export function linkExpiry(iso: string, now = new Date()) {
+  const left = new Date(iso).getTime() - now.getTime();
+  if (left <= 0) return 'Link expired';
+  return left < HOUR
+    ? `Link expires in ${Math.ceil(left / MINUTE)}m`
+    : `Link expires in ${Math.floor(left / HOUR)}h`;
+}
+
+/** "46 h left" or "20 min left" */
+export function timeLeft(iso: string, now = new Date()) {
+  const left = new Date(iso).getTime() - now.getTime();
+  return left < HOUR
+    ? `${Math.max(1, Math.ceil(left / MINUTE))} min left`
+    : `${Math.floor(left / HOUR)} h left`;
+}
+
+/** "Good morning", "Good afternoon" or "Good evening". */
+export function greeting(now = new Date()) {
+  const hour = now.getHours();
+  if (hour < 12) return 'Good morning';
+  return hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** "Match 1" or "Matches 2 and 3" */
+export const matchNames = (matches: { match_number: number }[]) =>
+  `${matches.length === 1 ? 'Match' : 'Matches'} ${listLabel(matches.map((m) => m.match_number))}`;

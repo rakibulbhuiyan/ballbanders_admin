@@ -1,5 +1,32 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/anton';
 
-/* Colours, fonts and radii from Figma go in here as design tokens. */
+/* Design tokens from the Ballbandars Figma file. */
 @theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Anton', 'Inter Variable', sans-serif;
+
+  --color-ink: #12120e;
+  --color-body: #363530;
+  --color-muted: #848484;
+  --color-line: #12120e14;
+  --color-lime: #e4f24a;
+  --color-danger: #ee5841;
+  --color-danger-bg: #fef1f1;
+  --color-canvas: #f6f6f6;
+  --color-green: #01a458;
+  --color-green-bg: #f1fef5;
+  --color-blue: #1d4ed8;
+  --color-blue-bg: #f0f7ff;
+  --color-maroon: #8e3b09;
+  --color-yellow-bg: #fdfaec;
+  --color-purple: #9031aa;
+  --color-purple-bg: #f3e9f6;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
 }

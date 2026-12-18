@@ -1,0 +1,84 @@
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import checkIcon from '@/assets/auth/icon-check-circle.svg';
+import closeIcon from '@/assets/auth/icon-close.svg';
+import { cn } from '@/lib/cn';
+
+type Tone = 'success' | 'error';
+type Toast = { id: number; message: string; tone: Tone };
+
+const ToastContext = createContext<(message: string, tone?: Tone) => void>(
+  () => undefined,
+);
+
+/**
+ * Shows a toast: `const toast = useToast(); toast('Saved')`, or `toast(message, 'error')`
+ * when something failed.
+ */
+export const useToast = () => use(ToastContext);
+
+/**
+ * Figma "Toast": lime, bottom centre, 20px from the bottom. Closes after 4 seconds, or with ✕.
+ * The live region is always there so screen readers announce each new message.
+ */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<Toast | null>(null);
+  const show = useCallback(
+    (message: string, tone: Tone = 'success') =>
+      setToast({ id: Date.now(), message, tone }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  return (
+    <ToastContext value={show}>
+      {children}
+      <output
+        aria-live="polite"
+        className="fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+      >
+        {toast && (
+          <div
+            key={toast.id}
+            className={cn(
+              'flex items-center gap-2.5 rounded-lg py-3 pr-3 pl-4 shadow-sm',
+              toast.tone === 'error'
+                ? 'border border-danger bg-danger-bg'
+                : 'bg-lime',
+            )}
+          >
+            {toast.tone === 'success' && (
+              <img
+                src={checkIcon}
+                alt=""
+                width={18}
+                height={18}
+                className="shrink-0"
+              />
+            )}
+            <p className="text-[13px] font-medium text-ink">{toast.message}</p>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss"
+              className="shrink-0 cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-ink"
+            >
+              <img src={closeIcon} alt="" width={16} height={16} />
+            </button>
+          </div>
+        )}
+      </output>
+    </ToastContext>
+  );
+}

@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import type { BookingRow, BookingStatus } from '@/api/bookings';
+import { cn } from '@/lib/cn';
+
+const tones = {
+  yellow: 'bg-yellow-bg text-maroon',
+  blue: 'bg-blue-bg text-blue',
+  green: 'bg-green-bg text-green',
+  purple: 'bg-purple-bg text-purple',
+  red: 'bg-danger-bg text-danger',
+  gray: 'bg-canvas text-body',
+};
+type Tone = keyof typeof tones;
+
+/** Figma "Pill / Status" and "Pill / Payment". */
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex w-fit shrink-0 rounded-full px-2.5 py-1.5 text-xs leading-4 font-semibold tracking-[-0.06px] whitespace-nowrap',
+        tones[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+const statuses: Record<BookingStatus, { label: string; tone: Tone }> = {
+  pending_review: { label: 'Pending review', tone: 'yellow' },
+  approved: { label: 'Approved', tone: 'blue' },
+  confirmed: { label: 'Confirmed', tone: 'green' },
+  delivered: { label: 'Delivered', tone: 'purple' },
+  unavailable: { label: 'Unavailable', tone: 'red' },
+  expired: { label: 'Expired', tone: 'gray' },
+  cancelled: { label: 'Cancelled', tone: 'red' },
+};
+
+export function StatusPill({ status }: { status: BookingStatus }) {
+  const { label, tone } = statuses[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+/** Red "Conflict with R-1045" or blue "Same match as R-1047". */
+export function FlagPill({ flag }: { flag: BookingRow['flags'][number] }) {
+  const conflict = flag.kind === 'conflict';
+  return (
+    <span
+      className={cn(
+        'inline-flex w-fit rounded-full border px-[7px] py-1.5 text-[10px] leading-3 font-medium tracking-[-0.05px] whitespace-nowrap',
+        conflict ? 'border-danger text-danger' : 'border-blue text-blue',
+      )}
+    >
+      {`${conflict ? 'Conflict with' : 'Same match as'} ${flag.request_number}`}
+    </span>
+  );
+}

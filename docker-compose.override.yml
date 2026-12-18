@@ -1,0 +1,19 @@
+# Local development: the Vite dev server with hot reload, source mounted from this folder.
+# Applied automatically by `docker compose up`. For the production image only:
+#   docker compose -f docker-compose.yml up --build
+
+services:
+  web:
+    build:
+      target: dev
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      # File changes on a Windows or macOS mount do not reach the container without polling.
+      VITE_WATCH_POLLING: 'true'
+    ports: !override
+      - '5173:5173'
+    volumes:
+      - .:/app
+      # Keep the container's own node_modules, not the host's.
+      - /app/node_modules
+    restart: 'no'

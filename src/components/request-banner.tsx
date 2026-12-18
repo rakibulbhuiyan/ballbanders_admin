@@ -1,0 +1,319 @@
+import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  bookingQueries,
+  isPartlyApproved,
+  type BookingDetail,
+  type BookingMatch,
+  type Overlap,
+  type Overlaps,
+} from '@/api/bookings';
+import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
+import alertRedIcon from '@/assets/admin/icon-alert-red.svg';
+import usersIcon from '@/assets/admin/icon-users-blue.svg';
+import { cn } from '@/lib/cn';
+import {
+  count,
+  dateTimeLabel,
+  listLabel,
+  matchNames,
+  money,
+  timeLabel,
+  timeLeft,
+} from '@/lib/format';
+
+/**
+ * What needs attention on a request: conflicts and same matches, the link that is out, or why
+ * it was declined.
+ */
+export function RequestBanners({
+  booking,
+  overlaps,
+}: {
+  booking: BookingDetail;
+  /** Undefined while loading, or when the schedule could not be read. */
+  overlaps?: Overlaps;
+}) {
+  if (booking.status === 'approved')
+    return <ApprovedBanner booking={booking} />;
+  if (booking.unavailability)
+    return (
+      <Banner
+        tone="red"
+        icon={alertRedIcon}
+        title={`Unavailable · ${booking.unavailability.reason_label}`}
+      >
+        {booking.unavailability.note
+          ? `Note to customer: ${booking.unavailability.note}`
+          : 'No note to the customer.'}
+      </Banner>
+    );
+  if (booking.status !== 'pending_review') return null;
+
+  const flagged = (kind: Overlap['kind']) =>
+    booking.flags.filter((flag) => flag.kind === kind);
+  return (
+    <>
+      {flagged('conflict').length > 0 && (
+        <ConflictBanner
+          booking={booking}
+          overlaps={overlaps}
+          others={flagged('conflict').map((flag) => flag.request_number)}
+        />
+      )}
+      {flagged('same_match').length > 0 && (
+        <SameMatchBanner
+          booking={booking}
+          overlaps={overlaps}
+          others={flagged('same_match').map((flag) => flag.request_number)}
+        />
+      )}
+    </>
+  );
+}
+
+type OverlapBannerProps = {
+  booking: BookingDetail;
+  overlaps?: Overlaps;
+  /** The request numbers, for when the matches are not known. */
+  others: string[];
+};
+
+/** The matches of a request that overlap, with what they overlap. */
+function matchesWith(
+  kind: Overlap['kind'],
+  { booking, overlaps }: OverlapBannerProps,
+) {
+  return booking.matches.flatMap((match) => {
+    const others = (overlaps?.[match.id] ?? []).filter((o) => o.kind === kind);
+    return others.length > 0 ? [{ match, others }] : [];
+  });
+}
+
+const matchPlace = (match: BookingMatch) =>
+  `${match.day_label} · ${match.time_label} · ${match.field}`;
+
+/** " Match 2 has no conflict." Empty when every match overlaps. */
+function restText(
+  booking: BookingDetail,
+  found: { match: BookingMatch }[],
+  what: string,
+) {
+  const rest = booking.matches.filter(
+    (match) => !found.some((item) => item.match.id === match.id),
+  );
+  if (rest.length === 0) return '';
+  return ` ${matchNames(rest)} ${rest.length === 1 ? 'has' : 'have'} no ${what}.`;
+}
+
+/** Figma 05 and 06 */
+function ConflictBanner(props: OverlapBannerProps) {
+  const { booking } = props;
+  const found = matchesWith('conflict', props);
+  const single = booking.matches.length === 1;
+  const advice =
+    'Approve only if sufficient videographer coverage is available for both matches.';
+
+  if (found.length === 0)
+    return (
+      <Banner tone="red" icon={alertRedIcon} title="Scheduling conflict">
+        {`This request overlaps ${listLabel(props.others)}. ${advice}`}
+      </Banner>
+    );
+
+  const sentences = found.map(({ match, others }) => {
+    const places = others.map((other) => {
+      const status =
+        single && other.statusLabel
+          ? ` (${other.statusLabel.toLowerCase()})`
+          : '';
+      return `${other.request_number}${status} on ${other.field} at ${timeLabel(other.starts_at, booking.event_time_zone)}`;
+    });
+    return `Match ${match.match_number} (${matchPlace(match)}) overlaps ${listLabel(places)}.`;
+  });
+  return (
+    <Banner
+      tone="red"
+      icon={alertRedIcon}
+      title={
+        found.length === 1
+          ? `${matchNames(found.map((f) => f.match))} has a scheduling conflict`
+          : `${matchNames(found.map((f) => f.match))} have scheduling conflicts`
+      }
+    >
+      {sentences.join(' ')}
+      {single
+        ? ' Checked against confirmed bookings and bookings still awaiting a deposit.'
+        : restText(booking, found, 'conflict')}{' '}
+      {advice}
+    </Banner>
+  );
+}
+
+/** Figma 08 and 08b */
+function SameMatchBanner(props: OverlapBannerProps) {
+  const { booking } = props;
+  const rates = useQuery(bookingQueries.pricing()).data?.group_rates;
+  const found = matchesWith('same_match', props);
+
+  // Only Player Highlights has group rates, and only a rate below the 1 player rate is one.
+  const tierOf = (match: BookingMatch) => {
+    if (!rates || booking.service_label.includes('Raw')) return null;
+    if (!booking.services.includes('player_highlights')) return null;
+    if (match.rate_cents >= rates.one_player_cents) return null;
+    if (match.rate_cents === rates.two_players_cents) return '2-player rate';
+    if (match.rate_cents === rates.three_players_cents) return '3-player rate';
+    if (match.rate_cents === rates.four_plus_players_cents)
+      return '4+ player rate';
+    return 'group rate';
+  };
+  const isGroup = found.some(({ match }) => tierOf(match) !== null);
+  const ending = isGroup ? 'group rate, not a conflict' : 'not a conflict';
+
+  if (found.length === 0)
+    return (
+      <Banner
+        tone="blue"
+        icon={usersIcon}
+        title={`Same match as ${listLabel(props.others)} · not a conflict`}
+      >
+        One videographer covers both.
+      </Banner>
+    );
+
+  const single = booking.matches.length === 1;
+  const sentences = found.map(({ match, others }) => {
+    const who = others.map((other) =>
+      other.customerName
+        ? `${other.customerName} (${other.request_number})`
+        : other.request_number,
+    );
+    const tier = tierOf(match);
+    return [
+      `${listLabel(who)} ${others.length > 1 ? 'each ' : ''}booked ${single ? 'this match' : `Match ${match.match_number}`} too: ${matchPlace(match)}.`,
+      `One videographer covers ${others.length > 1 ? 'all of them' : 'both'}${tier ? `, so each player pays the ${tier} (${money(match.rate_cents)})` : ''}.`,
+    ].join(' ');
+  });
+  const title = single
+    ? `Same match as ${listLabel(props.others)}`
+    : found
+        .map(
+          ({ match, others }) =>
+            `Match ${match.match_number} is the same match as ${listLabel(others.map((o) => o.request_number))}`,
+        )
+        .join(', ');
+  return (
+    <Banner tone="blue" icon={usersIcon} title={`${title} · ${ending}`}>
+      {sentences.join(' ')}
+      {restText(booking, found, 'overlap')}
+    </Banner>
+  );
+}
+
+/** "Match 1 was marked unavailable (conflict with R-1046). " */
+const leftOutText = (matches: BookingMatch[]) =>
+  matches
+    .filter((match) => match.unavailable)
+    .map((match) => {
+      const others = match.unavailable?.conflicts_with ?? [];
+      const why =
+        others.length > 0 ? ` (conflict with ${listLabel(others)})` : '';
+      return `Match ${match.match_number} was marked unavailable${why}. `;
+    })
+    .join('');
+
+/** Figma 09, or 05b when some matches were left out */
+function ApprovedBanner({ booking }: { booking: BookingDetail }) {
+  const link = booking.deposit_link;
+  if (!link || link.is_expired)
+    return (
+      <Banner
+        tone="blue"
+        icon={alertBlueIcon}
+        title="Approved · the deposit link no longer works"
+      >
+        Resend the deposit link so {booking.customer_name} can pay the{' '}
+        {money(booking.deposit_cents)} deposit.
+      </Banner>
+    );
+
+  const amount = money(link.amount_cents);
+  const emailFailed = link.sent_at
+    ? ''
+    : 'The email failed: copy the link and send it yourself, or resend it. ';
+  if (!isPartlyApproved(booking))
+    return (
+      <Banner
+        tone="blue"
+        icon={alertBlueIcon}
+        title={`Deposit link ${link.sent_at ? 'sent' : 'not emailed'} · ${timeLeft(link.expires_at)}`}
+      >
+        {booking.approved_at &&
+          `Approved ${dateTimeLabel(booking.approved_at)}. `}
+        {emailFailed}
+        {`The booking becomes Confirmed automatically when Stripe records the ${amount} deposit.`}
+      </Banner>
+    );
+
+  const created = booking.payment_links.find(
+    ({ url }) => url === link.url,
+  )?.created_at;
+  const hours =
+    created &&
+    Math.round((Date.parse(link.expires_at) - Date.parse(created)) / 3_600_000);
+  const approved = booking.matches.filter((match) => !match.unavailable);
+  return (
+    <Banner
+      tone="blue"
+      icon={alertBlueIcon}
+      title={
+        link.sent_at
+          ? `Approved · deposit link sent (${amount})`
+          : `Approved · deposit link not emailed (${amount})`
+      }
+    >
+      {`${matchNames(approved)} ${approved.length === 1 ? 'is' : 'are'} approved. `}
+      {leftOutText(booking.matches)}
+      {emailFailed ||
+        (hours
+          ? `${booking.customer_name} has ${count(hours, 'hour')} to pay. `
+          : '')}
+      {`The link expires ${dateTimeLabel(link.expires_at)}.`}
+    </Banner>
+  );
+}
+
+function Banner({
+  tone,
+  icon,
+  title,
+  children,
+}: {
+  tone: 'red' | 'blue';
+  icon: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className={cn(
+        'flex gap-3 rounded-2xl px-4 py-3.5',
+        tone === 'red' ? 'bg-danger-bg' : 'bg-blue-bg',
+      )}
+    >
+      <img src={icon} alt="" width={20} height={20} className="self-start" />
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            'text-sm leading-[18px] font-semibold',
+            tone === 'red' ? 'text-danger' : 'text-blue',
+          )}
+        >
+          {title}
+        </p>
+        <p className="mt-[3px] text-[13px] leading-4 text-body">{children}</p>
+      </div>
+    </section>
+  );
+}

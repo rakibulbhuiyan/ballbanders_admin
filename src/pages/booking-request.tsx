@@ -1,0 +1,592 @@
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import {
+  addNote,
+  bookingQueries,
+  isPartlyApproved,
+  type BookingAction,
+  type BookingDetail,
+  type BookingMatch,
+  type Overlap,
+  type Overlaps,
+} from '@/api/bookings';
+import { errorMessage } from '@/api/errors';
+import backIcon from '@/assets/admin/icon-chevron-left.svg';
+import { depositBreakdown } from '@/components/approve-dialog';
+import { BookingActionButton } from '@/components/booking-actions';
+import { BookingMenu } from '@/components/booking-menu';
+import { compactButtonClass } from '@/components/button';
+import { StatusPill } from '@/components/pill';
+import { QueryMessage } from '@/components/query-message';
+import { RequestBanners } from '@/components/request-banner';
+import { useToast } from '@/components/toast';
+import { cn } from '@/lib/cn';
+import { count, dateTimeLabel, money } from '@/lib/format';
+
+/** The breadcrumb of a request: "R-1050". */
+export function RequestNumber({ id }: { id: string }) {
+  const detail = useQuery(bookingQueries.detail(id));
+  return detail.data?.request_number ?? 'Request';
+}
+
+/** Figma 05 to 10e: one request, from the review to its deposit. */
+export function BookingRequestPage() {
+  const { id = '' } = useParams();
+  const detail = useQuery(bookingQueries.detail(id));
+  const booking = detail.data;
+  const overlaps = useQuery({
+    ...bookingQueries.overlaps(id, booking?.event_id ?? ''),
+    // Only a request under review shows them.
+    enabled: booking?.status === 'pending_review' && booking.flags.length > 0,
+  });
+
+  if (!booking)
+    return (
+      <div className="rounded-2xl bg-white">
+        <QueryMessage query={detail} empty="" />
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Heading booking={booking} />
+      <RequestBanners booking={booking} overlaps={overlaps.data} />
+      <div className="mt-1 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_372px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Matches booking={booking} overlaps={overlaps.data} />
+          <Players booking={booking} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Customer booking={booking} />
+          <Pricing booking={booking} />
+          {/* The key empties the box when another request opens. */}
+          <InternalNotes key={booking.id} booking={booking} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The lime button is the next step: the first of these that is allowed. */
+const mainActions: BookingAction[] = [
+  'approve',
+  'resend_deposit_link',
+  'send_balance_link',
+  'resend_balance_link',
+];
+
+function Heading({ booking }: { booking: BookingDetail }) {
+  const main = mainActions.find((action) => booking.actions.includes(action));
+  const isApproved = booking.status === 'approved';
+  const others = booking.actions.filter(
+    (action) =>
+      action !== 'view' &&
+      action !== main &&
+      // Once approved, the way out on this page is Cancel booking (Figma 09c).
+      !(isApproved && action === 'mark_unavailable'),
+  );
+  // While the deposit is due the banner says it (Figma 09).
+  const showApproved = !isApproved || isPartlyApproved(booking);
+  const facts = [
+    `Received ${dateTimeLabel(booking.created_at)}`,
+    showApproved &&
+      booking.approved_at &&
+      `Approved ${dateTimeLabel(booking.approved_at)}`,
+    booking.event_name,
+    // The add-on is in the Matches and Pricing cards.
+    booking.service_label.replace(/ \+ (Ballbandars )?Instagram .*$/, ''),
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="min-w-60 flex-1">
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/booking-requests"
+            aria-label="Back to booking requests"
+            className="-ml-0.5 shrink-0 rounded-full p-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <img src={backIcon} alt="" width={20} height={20} />
+          </Link>
+          <h1 className="text-[28px] leading-[34px] font-semibold">
+            {booking.request_number}
+          </h1>
+        </div>
+        <p className="mt-1.5 text-sm leading-[17px] text-body">
+          {facts.filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <div className="flex items-center gap-4">
+        {main && <BookingActionButton booking={booking} action={main} />}
+        {others.length > 0 && (
+          <BookingMenu booking={booking} actions={others} variant="page" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="rounded-2xl bg-white">
+      <h2 className="border-b border-line px-4 py-3 text-lg leading-[1.45] font-semibold">
+        {title}
+      </h2>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+function Table({
+  columns,
+  children,
+}: {
+  /** With Figma's widths. A column grows when its text needs more. */
+  columns: [label: string, width?: number][];
+  children: ReactNode;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line">
+      <table className="w-full min-w-[700px] text-left text-[13px] leading-[1.4]">
+        <thead className="h-[33px] bg-canvas text-xs text-body">
+          <tr>
+            {columns.map(([label, width]) => (
+              <th
+                key={label}
+                style={{ width }}
+                className={cn(cellClass, 'font-medium')}
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {children}
+      </table>
+    </div>
+  );
+}
+
+const cellClass = 'pr-2 first:pl-3.5 last:pr-3.5';
+
+function Cell({ children }: { children: ReactNode }) {
+  return (
+    <td
+      className={cn(cellClass, 'h-[41px] py-1.5 font-medium whitespace-nowrap')}
+    >
+      {children ?? '—'}
+    </td>
+  );
+}
+
+function Matches({
+  booking,
+  overlaps,
+}: {
+  booking: BookingDetail;
+  overlaps?: Overlaps;
+}) {
+  const isTeam = booking.coverage === 'whole_team';
+  const isPending = booking.status === 'pending_review';
+  const hasConflict = booking.flags.some(({ kind }) => kind === 'conflict');
+  // With nothing left out, every match of an approved request has the same status (Figma 09).
+  const showLastColumn =
+    booking.status !== 'approved' || isPartlyApproved(booking);
+  const lastColumn = !isPending
+    ? 'Status'
+    : isTeam || hasConflict
+      ? 'Conflict'
+      : 'Same match';
+  const columns: [string, number?][] = [
+    ['Match', 58],
+    ['Date'],
+    ['Kickoff'],
+    ['Field'],
+    ['Opponent'],
+    ...(isTeam
+      ? ([['Format'], ['Publication'], ['Total']] as [string][])
+      : ([
+          ['Players', 64],
+          ['Format', 56],
+          ['Rate', 72],
+        ] as [string, number][])),
+    ...(showLastColumn ? ([[lastColumn]] as [string][]) : []),
+  ];
+
+  return (
+    <Card title="Matches">
+      <Table columns={columns}>
+        <tbody>
+          {booking.matches.map((match) => {
+            const found = overlaps?.[match.id];
+            const conflict = found?.some(({ kind }) => kind === 'conflict');
+            const rowClass = cn(
+              conflict && 'bg-danger-bg',
+              (booking.status === 'unavailable' || match.unavailable) &&
+                'text-muted',
+            );
+            return (
+              <Fragment key={match.id}>
+                <tr className={cn('border-t border-line', rowClass)}>
+                  <Cell>{match.match_number}</Cell>
+                  <Cell>{match.day_label}</Cell>
+                  <Cell>{match.time_label}</Cell>
+                  <Cell>{match.field}</Cell>
+                  <Cell>{match.opponent}</Cell>
+                  {isTeam ? (
+                    <>
+                      <Cell>{match.format_label}</Cell>
+                      <Cell>
+                        {match.add_on_cents > 0
+                          ? `+${money(match.add_on_cents)}`
+                          : null}
+                      </Cell>
+                      <Cell>
+                        {money(match.rate_cents + match.add_on_cents)}
+                      </Cell>
+                    </>
+                  ) : (
+                    <>
+                      <Cell>{match.player_count}</Cell>
+                      <Cell>{match.format_label}</Cell>
+                      <Cell>{rate(match)}</Cell>
+                    </>
+                  )}
+                  {showLastColumn && (
+                    <Cell>
+                      {!isPending ? (
+                        <StatusPill
+                          status={
+                            match.unavailable ? 'unavailable' : booking.status
+                          }
+                        />
+                      ) : booking.flags.length === 0 ? (
+                        <NoOverlap column={lastColumn} />
+                      ) : !found ? (
+                        // Not loaded: never say "No conflict" without knowing it.
+                        <span className="text-muted">…</span>
+                      ) : found.length === 0 ? (
+                        <NoOverlap column={lastColumn} />
+                      ) : (
+                        <OverlapChips overlaps={found} />
+                      )}
+                    </Cell>
+                  )}
+                </tr>
+                {match.note && (
+                  <tr className={rowClass}>
+                    <td colSpan={columns.length} className="px-3.5 pb-3">
+                      <strong className="font-semibold">Customer note:</strong>{' '}
+                      {match.note}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}
+
+/** "$200", or "$175 × 2" for two players. */
+function rate(match: BookingMatch) {
+  const players = match.player_count ?? 1;
+  return players > 1
+    ? `${money(match.rate_cents)} × ${players}`
+    : money(match.rate_cents);
+}
+
+function NoOverlap({ column }: { column: string }) {
+  return (
+    <span className="font-normal text-muted">
+      {column === 'Conflict' ? 'No conflict' : '—'}
+    </span>
+  );
+}
+
+/** The requests a match overlaps. Each one opens that request. */
+function OverlapChips({ overlaps }: { overlaps: Overlap[] }) {
+  const same = overlaps.filter(({ kind }) => kind === 'same_match');
+  const chip =
+    'inline-flex rounded-full border px-[7px] py-1.5 text-[10px] leading-3 font-medium';
+  const linkClass = `${chip} hover:underline focus-visible:outline-2 focus-visible:outline-ink`;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {overlaps
+        .filter(({ kind }) => kind === 'conflict')
+        .map((other) => (
+          <Link
+            key={other.match_id}
+            to={`/booking-requests/${other.booking_request_id}`}
+            aria-label={other.label}
+            className={cn(linkClass, 'border-danger text-danger')}
+          >
+            {other.request_number}
+          </Link>
+        ))}
+      {same.length > 1 ? (
+        // The banner names them.
+        <span className={cn(chip, 'border-blue text-blue')}>
+          {`Same match · ${same.length} others`}
+        </span>
+      ) : (
+        same.map((other) => (
+          <Link
+            key={other.match_id}
+            to={`/booking-requests/${other.booking_request_id}`}
+            className={cn(linkClass, 'border-blue text-blue')}
+          >
+            {other.label}
+          </Link>
+        ))
+      )}
+    </span>
+  );
+}
+
+function Players({ booking }: { booking: BookingDetail }) {
+  const { players, matches } = booking;
+  // One player is in every match (Figma 09).
+  const showMatches = players.length > 1 && matches.length > 1;
+  // Whole team: the team of each match, once. The API has no league for a team.
+  const teams = matches.filter(
+    (match, index) =>
+      matches.findIndex(
+        (other) =>
+          other.team_name === match.team_name &&
+          other.age_group === match.age_group,
+      ) === index,
+  );
+  return (
+    <Card title="Players">
+      <Table
+        columns={[
+          'Player',
+          'Club / team',
+          'League',
+          'Age group',
+          'Jersey',
+          'Position',
+          ...(showMatches ? ['Matches'] : []),
+        ].map((label) => [label, 115])}
+      >
+        <tbody>
+          {players.map((player) => (
+            <tr key={player.id} className="border-t border-line">
+              <Cell>{player.name}</Cell>
+              <Cell>{player.club_team}</Cell>
+              <Cell>{player.league}</Cell>
+              <Cell>{player.age_group}</Cell>
+              <Cell>{player.jersey || null}</Cell>
+              <Cell>{player.position || null}</Cell>
+              {showMatches && (
+                <Cell>
+                  {matches
+                    .filter((match) => match.player_ids.includes(player.id))
+                    .map((match) => match.match_number)
+                    .join(', ') || null}
+                </Cell>
+              )}
+            </tr>
+          ))}
+          {players.length === 0 &&
+            teams.map((team) => (
+              <tr key={team.id} className="border-t border-line">
+                <Cell>Whole team</Cell>
+                <Cell>{team.team_name}</Cell>
+                <Cell>{null}</Cell>
+                <Cell>{team.age_group}</Cell>
+                <Cell>{null}</Cell>
+                <Cell>{null}</Cell>
+              </tr>
+            ))}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}
+
+/** A label on the left and its value on the right. */
+function Fact({
+  label,
+  strong = false,
+  children,
+}: {
+  label: string;
+  strong?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex justify-between gap-4',
+        strong
+          ? 'text-sm leading-[17px] font-semibold'
+          : 'text-[13px] leading-4',
+      )}
+    >
+      <dt className={cn(!strong && 'text-muted')}>{label}</dt>
+      <dd
+        className={cn(
+          'min-w-0 text-right break-words',
+          !strong && 'font-medium',
+        )}
+      >
+        {children ?? '—'}
+      </dd>
+    </div>
+  );
+}
+
+function Customer({ booking }: { booking: BookingDetail }) {
+  return (
+    <Card title="Customer">
+      <dl className="flex flex-col gap-2">
+        <Fact label="Name">{booking.customer_name}</Fact>
+        <Fact label="Email">{booking.customer_email}</Fact>
+        <Fact label="Phone">{booking.customer_phone}</Fact>
+        <Fact label="Relationship">{booking.customer_relationship_label}</Fact>
+      </dl>
+    </Card>
+  );
+}
+
+function Pricing({ booking }: { booking: BookingDetail }) {
+  const refunded = booking.cancellation?.refunded_cents ?? 0;
+  const deposit = `(${depositBreakdown(booking)})`;
+  return (
+    <Card title="Pricing">
+      <dl className="flex flex-col gap-2">
+        {booking.pricing.lines.map((line) => (
+          <Fact key={`${line.label}-${line.kind}`} label={line.label}>
+            <span
+              className={cn(
+                booking.matches.some(
+                  (match) =>
+                    match.unavailable &&
+                    match.match_number === line.match_number,
+                ) && 'text-muted',
+              )}
+            >
+              {money(line.amount_cents)}
+            </span>
+          </Fact>
+        ))}
+        <div className="mt-1 mb-2 border-t border-line pt-3">
+          <Fact label="Total" strong>
+            {money(booking.total_cents)}
+          </Fact>
+        </div>
+        <Fact
+          label={
+            booking.deposit_paid_at
+              ? `Deposit paid ${deposit}`
+              : `Deposit ${deposit}${booking.status === 'approved' ? ' · due' : ''}`
+          }
+        >
+          {money(booking.deposit_cents)}
+        </Fact>
+        <Fact
+          label={booking.balance_paid_at ? 'Balance paid' : 'Remaining balance'}
+        >
+          {money(booking.balance_cents)}
+        </Fact>
+        {refunded > 0 && <Fact label="Refunded">{`−${money(refunded)}`}</Fact>}
+      </dl>
+      <PricingNote booking={booking} />
+    </Card>
+  );
+}
+
+function PricingNote({ booking }: { booking: BookingDetail }) {
+  const pricing = useQuery(bookingQueries.pricing()).data;
+  let text = '';
+  if (booking.status === 'approved') {
+    text = isPartlyApproved(booking)
+      ? 'The balance is collected after the review version and revisions.'
+      : 'Use Confirm deposit only if Stripe received the payment but this booking didn’t update.';
+  } else if (booking.status === 'pending_review') {
+    const hours = pricing?.deposits.payment_window_hours;
+    const isPerPlayer =
+      booking.coverage === 'players' &&
+      (booking.matches.length > 1 || booking.players.length > 1);
+    text = [
+      isPerPlayer && 'Rate is per player per match.',
+      isPerPlayer &&
+        booking.matches.some((match) => match.add_on_cents > 0) &&
+        'Add-ons are priced per player per match and don’t change the deposit.',
+      'Approving sends a Stripe deposit link to the customer.',
+      hours && `They have ${count(hours, 'hour')} to pay.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (!text) return null;
+  return (
+    <p className="mt-4 text-xs leading-[15px] text-body">
+      <strong className="font-semibold text-ink">Note:</strong> {text}
+    </p>
+  );
+}
+
+function InternalNotes({ booking }: { booking: BookingDetail }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [text, setText] = useState('');
+  const add = useMutation({
+    mutationFn: (body: string) => addNote(booking.id, body),
+    onSuccess: ({ message, booking_request }) => {
+      setText('');
+      toast(message);
+      queryClient.setQueryData(
+        bookingQueries.detail(booking.id).queryKey,
+        booking_request,
+      );
+    },
+    onError: (error) => toast(errorMessage(error), 'error'),
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (text.trim() && !add.isPending) add.mutate(text.trim());
+  }
+
+  return (
+    <Card title="Internal notes">
+      {booking.internal_notes.length > 0 && (
+        <ul className="mb-4 flex flex-col gap-3">
+          {booking.internal_notes.map((note) => (
+            <li key={note.id}>
+              <p className="text-[13px] leading-[1.4] break-words whitespace-pre-line">
+                {note.body}
+              </p>
+              <p className="mt-0.5 text-xs leading-[1.45] text-muted">
+                {`${note.created_by_name} · ${dateTimeLabel(note.created_at)}`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={onSubmit} className="flex items-center gap-2">
+        <input
+          aria-label="Internal note"
+          placeholder="Add a note. Only admins see this."
+          maxLength={2000}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-[13px] outline-none placeholder:text-muted focus-visible:border-ink"
+        />
+        <button
+          type="submit"
+          disabled={add.isPending}
+          aria-busy={add.isPending || undefined}
+          className={cn(compactButtonClass.primary, 'h-10')}
+        >
+          Add
+        </button>
+      </form>
+    </Card>
+  );
+}
