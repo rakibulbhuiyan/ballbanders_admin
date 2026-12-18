@@ -57,7 +57,7 @@ export function BookingRequestsPage() {
   }, [pastTheEnd, search, tab, lastPage, setParams]);
 
   const csv = useMutation({
-    mutationFn: exportBookings,
+    mutationFn: () => exportBookings(tab, search),
     onSuccess: (file) =>
       toast(`${file.name} downloaded · ${count(file.count, 'request')}`),
     onError: (error) => toast(errorMessage(error), 'error'),
@@ -79,6 +79,15 @@ export function BookingRequestsPage() {
           >
             {search ? `Results for “${search}”` : 'All requests'}
           </h2>
+          <button
+            type="button"
+            disabled={csv.isPending}
+            aria-busy={csv.isPending || undefined}
+            onClick={() => csv.mutate()}
+            className={cn(compactButtonClass.outline, 'px-4!')}
+          >
+            Export CSV
+          </button>
           {search ? (
             <button
               type="button"
@@ -89,23 +98,12 @@ export function BookingRequestsPage() {
               <img src={closeIcon} alt="" width={16} height={16} />
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                disabled={csv.isPending}
-                aria-busy={csv.isPending || undefined}
-                onClick={() => csv.mutate(tab)}
-                className={cn(compactButtonClass.outline, 'px-4!')}
-              >
-                Export CSV
-              </button>
-              <Link
-                to="/booking-requests/new"
-                className={cn(compactButtonClass.primary, 'px-4!')}
-              >
-                + New booking
-              </Link>
-            </>
+            <Link
+              to="/booking-requests/new"
+              className={cn(compactButtonClass.primary, 'px-4!')}
+            >
+              + New booking
+            </Link>
           )}
         </div>
         <div className="flex flex-col gap-4 p-4 pb-6">

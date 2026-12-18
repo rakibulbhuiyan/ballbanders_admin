@@ -276,7 +276,7 @@ export interface paths {
         head?: never;
         /**
          * Edit booking: Save changes
-         * @description Pending review, approved or confirmed. Match and player details only; the price, status and payment links stay. Checks the schedule for every match that moved. On an overlap nothing is saved and the answer is 409 schedule_conflict (screen 22a1): show details.title and details.message, turn the button into "Save anyway", and send the same body with confirm_conflicts=true. The message is the toast: "R-1036 updated · no schedule conflicts".
+         * @description Pending review, approved or confirmed. Match and player details only; the price, status and payment links stay. Checks the schedule for every match that moved. On an overlap nothing is saved and the answer is 409 schedule_conflict (screen 22a1): show details.title and details.message, turn the button into "Save anyway", and send the same body with confirm_conflicts=true. The message is the toast: "R-1036 updated · no schedule conflicts". The customer is emailed when the date, kickoff or field of a match changed.
          */
         patch: operations["BookingFormController_edit"];
         trace?: never;
@@ -1106,7 +1106,7 @@ export interface paths {
         };
         /**
          * Search requests and events
-         * @description The sidebar search pop-up, called while the admin types. Requests match the request number (R-1052 or 1052), customer name, email or event name; events match the event name or location. Both groups use the same rules as the "View all" lists. Both counts 0: show "No results for …".
+         * @description The sidebar search pop-up, called while the admin types. Requests match the request number (R-1052 or 1052), customer name, email, event, player, or club / team name; events match the event name or location. Both groups use the same rules as the "View all" lists. Both counts 0: show "No results for …".
          */
         get: operations["SearchController_search"];
         put?: never;
@@ -1874,7 +1874,7 @@ export interface operations {
                 status?: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
                 /** @description The Conflicts tab: has_conflict=true. */
                 has_conflict?: "true" | "false";
-                /** @description Request number (R-1053 or 1053), customer name, email, or event name. */
+                /** @description Request number (R-1053 or 1053), customer name, email, event, player, or club / team name. */
                 search?: unknown;
                 page?: number;
                 page_size?: number;
@@ -3641,7 +3641,7 @@ export interface operations {
                 status?: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
                 /** @description The Conflicts tab: has_conflict=true. */
                 has_conflict?: "true" | "false";
-                /** @description Request number (R-1053 or 1053), customer name, email, or event name. */
+                /** @description Request number (R-1053 or 1053), customer name, email, event, player, or club / team name. */
                 search?: unknown;
             };
             header?: never;
@@ -6963,7 +6963,7 @@ export interface operations {
                 /** @description The design shows 6. */
                 page_size?: number;
                 page?: number;
-                /** @description Request number (R-1036 or 1036), customer name, email, or event name. */
+                /** @description Request number (R-1036 or 1036), customer name, email, event, player, or club / team name. */
                 search?: unknown;
                 /** @description A tab. Leave out for All. */
                 status?: "deposit_due" | "balance_due" | "link_sent" | "paid_in_full";

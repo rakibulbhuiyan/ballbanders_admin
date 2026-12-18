@@ -198,9 +198,6 @@ it('shows every request it found in the list (25b, 25c)', async () => {
   expect(
     screen.getByRole('button', { name: 'Search: ECNL Boys' }),
   ).toHaveTextContent('ECNL Boys');
-  expect(
-    screen.queryByRole('button', { name: 'Export CSV' }),
-  ).not.toBeInTheDocument();
 
   // The search stays when the tab and the page change.
   await user.click(
@@ -216,6 +213,14 @@ it('shows every request it found in the list (25b, 25c)', async () => {
         '/admin/booking-requests/counts?search=ECNL Boys',
         '/admin/booking-requests?status=pending_review&search=ECNL Boys&page=2&page_size=10',
       ]),
+    ),
+  );
+
+  // The file has what the list shows: the search and the tab.
+  await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await waitFor(() =>
+    expect(calls.map((call) => call.replaceAll('+', ' '))).toContain(
+      '/admin/booking-requests/export.csv?status=pending_review&search=ECNL Boys',
     ),
   );
 

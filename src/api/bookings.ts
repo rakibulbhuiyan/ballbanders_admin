@@ -286,10 +286,13 @@ export const addNote = (id: string, body: string) =>
     }),
   );
 
-/** Downloads the tab as a CSV. Returns the file name and the number of requests in it. */
-export async function exportBookings(tab: BookingTab) {
+/**
+ * Downloads the tab as a CSV, of the requests a search finds when there is one. Returns the file
+ * name and the number of requests in it.
+ */
+export async function exportBookings(tab: BookingTab, search = '') {
   const result = await api.GET('/admin/booking-requests/export.csv', {
-    params: { query: tabFilter(tab) },
+    params: { query: { ...tabFilter(tab), search: search || undefined } },
     parseAs: 'blob',
   });
   const name = await saveCsv(result);
