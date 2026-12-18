@@ -19,12 +19,11 @@ export class ApiError extends Error {
 }
 
 /**
- * The first message for each field of a `validation_failed` error, keyed like the body
- * (`new_password`, `customer.phone`). Empty for any other error.
+ * The first message for each field the API refused, keyed like the body (`new_password`,
+ * `customer.phone`). Empty when the error is not about a field.
  */
 export function fieldErrors(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || error.code !== 'validation_failed')
-    return {};
+  if (!(error instanceof ApiError)) return {};
   const fields = (error.details.fields ?? {}) as Record<
     string,
     string[] | undefined

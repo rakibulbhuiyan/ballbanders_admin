@@ -14,6 +14,7 @@ export function Dialog({
   tone = 'primary',
   disabled = false,
   loading,
+  formId,
   onConfirm,
   onClose,
   children,
@@ -26,7 +27,9 @@ export function Dialog({
   disabled?: boolean;
   /** The call is running: the pop-up stays open and cannot be closed. */
   loading: boolean;
-  onConfirm: () => void;
+  /** The form in the content that the action sends, in place of `onConfirm`. Enter works too. */
+  formId?: string;
+  onConfirm?: () => void;
   onClose: () => void;
   children?: ReactNode;
 }) {
@@ -48,7 +51,7 @@ export function Dialog({
         if (loading) event.preventDefault();
       }}
       onClose={onClose}
-      className="m-auto w-[500px] max-w-[calc(100vw-32px)] rounded-2xl bg-white p-6 text-ink outline-none backdrop:bg-ink/40"
+      className="m-auto w-[500px] max-w-[calc(100vw-32px)] rounded-2xl bg-white p-6 text-ink outline-none backdrop:bg-ink/45"
     >
       <h2 id={titleId} className="text-xl leading-[1.4] font-semibold">
         {title}
@@ -67,7 +70,8 @@ export function Dialog({
           Cancel
         </button>
         <button
-          type="button"
+          type={formId ? 'submit' : 'button'}
+          form={formId}
           disabled={disabled || loading}
           aria-busy={loading || undefined}
           onClick={onConfirm}

@@ -17,23 +17,30 @@ type TextFieldProps = Omit<
   error?: string;
   /** Sits at the right of the label row, such as "Forgot password?". */
   action?: ReactNode;
+  /** A grey line under the input. An error takes its place. */
+  hint?: string;
+  /** The lower input of a pop-up (Figma 23b). */
+  compact?: boolean;
 };
 
 /**
- * Figma "Field": label row, a 48px input and an optional error. A password field gets the
+ * Figma "Field": label row, a 48px input and an optional hint or error. A password field gets the
  * eye button that shows and hides it (Figma 00 and 00b).
  */
 export function TextField({
   label,
   error,
   action,
+  hint,
+  compact = false,
   id,
   type = 'text',
   ...props
 }: TextFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const errorId = `${inputId}-error`;
+  const note = error ?? hint;
+  const noteId = `${inputId}-note`;
   const isPassword = type === 'password';
   const [shown, setShown] = useState(false);
 
@@ -51,9 +58,10 @@ export function TextField({
           id={inputId}
           type={isPassword && shown ? 'text' : type}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={note ? noteId : undefined}
           className={cn(
-            'h-12 w-full rounded-lg border px-4 text-sm font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted focus-visible:border-ink',
+            'w-full rounded-lg border px-4 text-sm font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted focus-visible:border-ink',
+            compact ? 'h-11' : 'h-12',
             isPassword && 'pr-12',
             error
               ? 'border-danger bg-danger-bg focus-visible:border-danger'
@@ -77,9 +85,16 @@ export function TextField({
           </button>
         )}
       </div>
-      {error && (
-        <p id={errorId} className="text-[13px] leading-[1.4] text-danger">
-          {error}
+      {note && (
+        <p
+          id={noteId}
+          className={cn(
+            'text-[13px]',
+            compact ? 'leading-4' : 'leading-[1.4]',
+            error ? 'text-danger' : 'text-muted',
+          )}
+        >
+          {note}
         </p>
       )}
     </div>

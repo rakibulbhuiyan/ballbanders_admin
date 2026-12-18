@@ -7460,16 +7460,52 @@ export interface operations {
                                 id: string;
                                 name: string;
                             };
+                            /** @description The request, with what its ⋯ menu needs. */
                             booking_request: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @description "R-1051" */
                                 request_number: string;
                                 customer_name: string;
+                                /** @description All its matches, not only this one. */
+                                match_count: number;
+                                /** @description The whole request's badges: another of its matches can have a conflict. */
+                                flags: {
+                                    /**
+                                     * @description conflict: this request is pending and a match clashes with an approved, confirmed or delivered request, by PRD section 8 (busy 90 min + 30 min travel) ("Conflict with R-1045", red). same_match: another request covers the same match ("Same match as R-1047", blue).
+                                     * @enum {string}
+                                     */
+                                    kind: "conflict" | "same_match";
+                                    /** Format: uuid */
+                                    request_id: string;
+                                    request_number: string;
+                                }[];
+                                /** @description For "Copy deposit link". */
+                                deposit_link: {
+                                    /**
+                                     * Format: uri
+                                     * @description What "Copy deposit link" copies.
+                                     */
+                                    url: string;
+                                    /** @description US cents: 80000 is $800.00. */
+                                    amount_cents: number;
+                                    /** Format: date-time */
+                                    expires_at: string;
+                                    is_expired: boolean;
+                                    /**
+                                     * Format: date-time
+                                     * @description When it was last emailed; null if the email failed.
+                                     */
+                                    sent_at: string | null;
+                                    /** @enum {string} */
+                                    method: "payment_link" | "invoice";
+                                    /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                    method_label: string;
+                                } | null;
                             };
                             /** @description "Highlight + Raw", "Team Coverage". */
                             service_label: string;
-                            /** @description "1 player", "3 players", "Whole team". */
+                            /** @description What this match covers: "1 player · #9 Forward", "2 players · #4 and #8", "3 players", "Carousel + Ballbandars Instagram Publication", "Highlight reel", "Whole team". */
                             service_detail: string;
                             /** @enum {string} */
                             status: "pending_review" | "approved" | "confirmed" | "paid_in_full" | "delivered";

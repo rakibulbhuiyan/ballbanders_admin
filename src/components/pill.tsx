@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { BookingRow, BookingStatus } from '@/api/bookings';
+import type { BookingRow, ScheduleMatch, BookingStatus } from '@/api/bookings';
 import { cn } from '@/lib/cn';
 
 const tones = {
@@ -26,23 +26,31 @@ export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   );
 }
 
-const statuses: Record<BookingStatus, { label: string; tone: Tone }> = {
+/** The schedule also tells apart the confirmed bookings that are paid in full. */
+type Status = BookingStatus | ScheduleMatch['status'];
+
+const statuses: Record<Status, { label: string; tone: Tone }> = {
   pending_review: { label: 'Pending review', tone: 'yellow' },
   approved: { label: 'Approved', tone: 'blue' },
   confirmed: { label: 'Confirmed', tone: 'green' },
+  paid_in_full: { label: 'Paid in full', tone: 'green' },
   delivered: { label: 'Delivered', tone: 'purple' },
   unavailable: { label: 'Unavailable', tone: 'red' },
   expired: { label: 'Expired', tone: 'gray' },
   cancelled: { label: 'Cancelled', tone: 'red' },
 };
 
-export function StatusPill({ status }: { status: BookingStatus }) {
+export function StatusPill({ status }: { status: Status }) {
   const { label, tone } = statuses[status];
   return <Pill tone={tone}>{label}</Pill>;
 }
 
 /** Red "Conflict with R-1045" or blue "Same match as R-1047". */
-export function FlagPill({ flag }: { flag: BookingRow['flags'][number] }) {
+export function FlagPill({
+  flag,
+}: {
+  flag: Pick<BookingRow['flags'][number], 'kind' | 'request_number'>;
+}) {
   const conflict = flag.kind === 'conflict';
   return (
     <span

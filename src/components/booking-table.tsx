@@ -8,6 +8,7 @@ import {
   type BookingTab,
 } from '@/api/bookings';
 import { BookingMenu } from '@/components/booking-menu';
+import { FilterChips } from '@/components/filter-chips';
 import { FlagPill, StatusPill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
@@ -27,26 +28,17 @@ export function BookingTabs({
   onChange: (tab: BookingTab) => void;
 }) {
   return (
-    <fieldset aria-label="Filter requests" className="flex flex-wrap gap-2">
-      {BOOKING_TABS.filter((tab) => !tabs || tabs.includes(tab.value)).map(
-        (tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            aria-pressed={tab.value === active}
-            onClick={() => onChange(tab.value)}
-            className={cn(
-              'h-8 cursor-pointer rounded-full border px-[11px] text-[13px] leading-[1.4] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ink',
-              tab.value === active
-                ? 'border-lime bg-lime text-ink'
-                : 'border-line text-body hover:bg-canvas',
-            )}
-          >
-            {counts ? `${tab.label} (${counts[tab.value]})` : tab.label}
-          </button>
-        ),
-      )}
-    </fieldset>
+    <FilterChips
+      label="Filter requests"
+      options={BOOKING_TABS.filter(
+        ({ value }) => !tabs || tabs.includes(value),
+      ).map(({ value, label }) => ({
+        value,
+        label: counts ? `${label} (${counts[value]})` : label,
+      }))}
+      active={active}
+      onChange={onChange}
+    />
   );
 }
 

@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, NavLink, Outlet, useMatches, type Params } from 'react-router';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useMatches,
+  useSearchParams,
+  type Params,
+} from 'react-router';
 import { api, signOut } from '@/api/client';
 import { unwrap } from '@/api/errors';
 import avatar from '@/assets/admin/avatar.png';
@@ -18,6 +26,7 @@ import logOutIcon from '@/assets/admin/icon-log-out.svg';
 import searchIcon from '@/assets/admin/icon-search.svg';
 import sidebarIcon from '@/assets/admin/icon-sidebar.svg';
 import tagIcon from '@/assets/admin/icon-tag.svg';
+import { SEARCH_PLACEHOLDER, SearchDialog } from '@/components/search-dialog';
 import { cn } from '@/lib/cn';
 
 /** A route's `handle`: its name in the breadcrumb. */
@@ -118,18 +127,7 @@ function Sidebar({
 
       <div className="flex flex-1 flex-col justify-between gap-6 px-4">
         <div className="flex flex-col gap-4">
-          <Link
-            to="/search"
-            aria-label="Search"
-            title={tooltip('Search')}
-            className={cn(
-              itemClass,
-              'font-medium text-muted ring-1 ring-line ring-inset hover:bg-canvas',
-            )}
-          >
-            <img src={searchIcon} alt="" width={20} height={20} />
-            <span className={labelClass}>ID, name, email or event</span>
-          </Link>
+          <SearchBox collapsed={collapsed} />
           <nav aria-label="Main" className="flex flex-col gap-6">
             <NavGroup title="MENU" collapsed={collapsed}>
               {menu.map((item) => (
@@ -167,6 +165,39 @@ function Sidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Opens the search pop-up. On a searched list it shows the search (Figma 25c). */
+function SearchBox({ collapsed }: { collapsed: boolean }) {
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const applied =
+    pathname === '/booking-requests' ? (params.get('search') ?? '') : '';
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={applied ? `Search: ${applied}` : 'Search'}
+        aria-haspopup="dialog"
+        title={collapsed ? 'Search' : undefined}
+        onClick={() => setOpen(true)}
+        className={cn(
+          itemClass,
+          'font-medium ring-1 ring-line ring-inset hover:bg-canvas',
+          applied ? 'text-ink' : 'text-muted',
+        )}
+      >
+        <img src={searchIcon} alt="" width={20} height={20} />
+        <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>
+          {applied || SEARCH_PLACEHOLDER}
+        </span>
+      </button>
+      {open && (
+        <SearchDialog initialText={applied} onClose={() => setOpen(false)} />
+      )}
+    </>
   );
 }
 

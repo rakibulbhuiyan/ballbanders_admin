@@ -7,4 +7,7 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.open = true;
 };
 
+// Nor does it scroll.
+Element.prototype.scrollIntoView ??= () => undefined;
+
 afterEach(cleanup);

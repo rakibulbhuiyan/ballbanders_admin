@@ -1,4 +1,8 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query';
 import { api } from './client';
 import { unwrap } from './errors';
 import type { paths } from './schema';
@@ -20,7 +24,8 @@ export type BookingAction = BookingRow['actions'][number];
 export type BookingCounts = Ok<'/admin/booking-requests/counts'>;
 export type PaymentToCollect =
   Ok<'/admin/payments/to-collect'>['results'][number];
-type ScheduleMatch = Ok<'/admin/schedule/matches'>['results'][number];
+export type ScheduleMatch = Ok<'/admin/schedule/matches'>['results'][number];
+export type ScheduleOverview = Ok<'/admin/schedule/overview'>;
 /** Another match that clashes with one of this request, or is the same match. */
 export type Overlap = ScheduleMatch['overlaps'][number] & {
   /** Not known when the other match is at another event. */
@@ -29,6 +34,7 @@ export type Overlap = ScheduleMatch['overlaps'][number] & {
 };
 /** By match id. A match without overlaps has an empty list. */
 export type Overlaps = Record<string, Overlap[]>;
+export type SearchResults = Ok<'/admin/search'>;
 export type UpcomingMatch = Ok<'/admin/matches/upcoming'>['results'][number];
 
 /** The tabs, in the order of Figma 02. The dashboard shows some of them. */
@@ -90,7 +96,12 @@ async function findOverlaps(id: string, eventId: string): Promise<Overlaps> {
 export const bookingsKey = ['bookings'] as const;
 
 export const bookingQueries = {
-  list: (query: { tab: BookingTab; page: number; pageSize: number }) =>
+  list: (query: {
+    tab: BookingTab;
+    page: number;
+    pageSize: number;
+    search?: string;
+  }) =>
     queryOptions({
       queryKey: [...bookingsKey, 'list', query],
       queryFn: () =>
@@ -99,6 +110,7 @@ export const bookingQueries = {
             params: {
               query: {
                 ...tabFilter(query.tab),
+                search: query.search || undefined,
                 page: query.page,
                 page_size: query.pageSize,
               },
@@ -127,10 +139,26 @@ export const bookingQueries = {
       queryKey: ['pricing'],
       queryFn: () => unwrap(api.GET('/admin/pricing')),
     }),
-  counts: () =>
+  /** The numbers on the tabs. With a search: of the requests it finds. */
+  counts: (search = '') =>
     queryOptions({
-      queryKey: [...bookingsKey, 'counts'],
-      queryFn: () => unwrap(api.GET('/admin/booking-requests/counts')),
+      queryKey: [...bookingsKey, 'counts', search],
+      queryFn: () =>
+        unwrap(
+          api.GET('/admin/booking-requests/counts', {
+            params: { query: { search: search || undefined } },
+          }),
+        ),
+    }),
+  /** The first requests and events that match, for the search pop-up. */
+  search: (q: string) =>
+    queryOptions({
+      queryKey: [...bookingsKey, 'search', q],
+      // The signal stops the call for an earlier text.
+      queryFn: ({ signal }) =>
+        unwrap(api.GET('/admin/search', { params: { query: { q } }, signal })),
+      enabled: q !== '',
+      placeholderData: keepPreviousData,
     }),
   summary: () =>
     queryOptions({
@@ -146,6 +174,38 @@ export const bookingQueries = {
             params: { query: { page_size: 5 } },
           }),
         ),
+    }),
+  /** The title and the event tabs. An empty event id: the next 7 days. */
+  scheduleOverview: (eventId: string) =>
+    queryOptions({
+      queryKey: [...bookingsKey, 'schedule-overview', eventId],
+      queryFn: () =>
+        unwrap(
+          api.GET('/admin/schedule/overview', {
+            params: { query: { event_id: eventId || undefined } },
+          }),
+        ),
+      placeholderData: keepPreviousData,
+    }),
+  scheduleMatches: (eventId: string) =>
+    infiniteQueryOptions({
+      queryKey: [...bookingsKey, 'schedule-matches', eventId],
+      queryFn: ({ pageParam }) =>
+        unwrap(
+          api.GET('/admin/schedule/matches', {
+            params: {
+              query: {
+                event_id: eventId || undefined,
+                page: pageParam,
+                page_size: 10,
+              },
+            },
+          }),
+        ),
+      initialPageParam: 1,
+      getNextPageParam: (last, _pages, page) =>
+        last.next === null ? undefined : page + 1,
+      placeholderData: keepPreviousData,
     }),
   upcoming: () =>
     queryOptions({
@@ -232,10 +292,32 @@ export async function exportBookings(tab: BookingTab) {
     params: { query: tabFilter(tab) },
     parseAs: 'blob',
   });
-  const blob = (await unwrap<unknown>(Promise.resolve(result))) as Blob;
-  const { headers } = result.response;
-  const disposition = headers.get('Content-Disposition') ?? '';
-  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'bookings.csv';
+  const name = await saveCsv(result);
+  return {
+    name,
+    count: Number(result.response.headers.get('X-Row-Count') ?? 0),
+  };
+}
+
+/** Downloads every match of the view as a CSV. Returns the file name. */
+export async function exportSchedule(eventId: string) {
+  return saveCsv(
+    await api.GET('/admin/schedule/export.csv', {
+      params: { query: { event_id: eventId || undefined } },
+      parseAs: 'blob',
+    }),
+  );
+}
+
+/** Returns the file name. */
+async function saveCsv(result: {
+  data?: unknown;
+  error?: unknown;
+  response: Response;
+}) {
+  const blob = (await unwrap(Promise.resolve(result))) as Blob;
+  const disposition = result.response.headers.get('Content-Disposition') ?? '';
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'export.csv';
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -244,6 +326,5 @@ export async function exportBookings(tab: BookingTab) {
   link.click();
   // Later, not now: some browsers start the download after this function returns.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
-
-  return { name, count: Number(headers.get('X-Row-Count') ?? 0) };
+  return name;
 }

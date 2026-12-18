@@ -8,6 +8,8 @@ import { HomePage } from '@/pages/home';
 import { NotBuiltPage } from '@/pages/not-built';
 import { NotFoundPage } from '@/pages/not-found';
 import { ResetPasswordPage } from '@/pages/reset-password';
+import { SchedulePage } from '@/pages/schedule';
+import { SettingsPage } from '@/pages/settings';
 import { SignInPage } from '@/pages/sign-in';
 
 const crumb = (name: string): Crumb => ({ crumb: name });
@@ -62,13 +64,20 @@ export const routes = [
               },
             ],
           },
-          notBuilt('schedule', 'Coverage schedule'),
+          {
+            path: 'schedule',
+            element: <SchedulePage />,
+            handle: crumb('Coverage schedule'),
+          },
           notBuilt('events', 'Events'),
           notBuilt('payments', 'Payments'),
           notBuilt('pricing', 'Pricing & rules'),
-          notBuilt('settings', 'Settings'),
+          {
+            path: 'settings',
+            element: <SettingsPage />,
+            handle: crumb('Settings'),
+          },
           notBuilt('notifications', 'Notifications'),
-          notBuilt('search', 'Search'),
         ],
       },
     ],
