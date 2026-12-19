@@ -276,7 +276,7 @@ export interface paths {
         head?: never;
         /**
          * Edit booking: Save changes
-         * @description Pending review, approved or confirmed. Match and player details only; the price, status and payment links stay. Checks the schedule for every match that moved. On an overlap nothing is saved and the answer is 409 schedule_conflict (screen 22a1): show details.title and details.message, turn the button into "Save anyway", and send the same body with confirm_conflicts=true. The message is the toast: "R-1036 updated · no schedule conflicts".
+         * @description Pending review, approved or confirmed. Match and player details only; the price, status and payment links stay. Checks the schedule for every match that moved. On an overlap nothing is saved and the answer is 409 schedule_conflict (screen 22a1): show details.title and details.message, turn the button into "Save anyway", and send the same body with confirm_conflicts=true. The message is the toast: "R-1036 updated · no schedule conflicts". The customer is emailed when the date, kickoff or field of a match changed.
          */
         patch: operations["BookingFormController_edit"];
         trace?: never;
@@ -352,7 +352,7 @@ export interface paths {
         put?: never;
         /**
          * Approve & send deposit link
-         * @description Pending review → approved. Creates the deposit link and emails it to the customer. Does not check conflicts: the flags warn before you approve.
+         * @description Pending review → approved. Creates the deposit link and emails it to the customer. Does not check conflicts: the flags warn before you approve. With match_ids (screen 05a) only those matches are approved; the others are marked unavailable in the same step, and the total, the deposit and the email follow.
          */
         post: operations["BookingRequestsController_approve"];
         delete?: never;
@@ -372,7 +372,7 @@ export interface paths {
         put?: never;
         /**
          * Mark unavailable
-         * @description Pending review or approved → unavailable. Turns off any payment link and emails the customer.
+         * @description Pending review or approved → unavailable. Turns off any payment link and emails the customer the reason and the note.
          */
         post: operations["BookingRequestsController_markUnavailable"];
         delete?: never;
@@ -964,7 +964,7 @@ export interface paths {
         put?: never;
         /**
          * Add event
-         * @description The Add event panel. Upload the image first (POST /admin/event-images) and send its id. booking_status defaults to coming_soon, as the panel does. time_zone is optional: the panel has no field yet, so the server default is used.
+         * @description The Add event panel. Upload the image first (POST /admin/event-images) and send its id. booking_status defaults to coming_soon, as the panel does. The panel has no time zone field: without time_zone it comes from the city and state in location.
          */
         post: operations["EventsController_create"];
         delete?: never;
@@ -1106,7 +1106,7 @@ export interface paths {
         };
         /**
          * Search requests and events
-         * @description The sidebar search pop-up, called while the admin types. Requests match the request number (R-1052 or 1052), customer name, email or event name; events match the event name or location. Both groups use the same rules as the "View all" lists. Both counts 0: show "No results for …".
+         * @description The sidebar search pop-up, called while the admin types. Requests match the request number (R-1052 or 1052), customer name, email, event, player, or club / team name; events match the event name or location. Both groups use the same rules as the "View all" lists. Both counts 0: show "No results for …".
          */
         get: operations["SearchController_search"];
         put?: never;
@@ -1874,7 +1874,7 @@ export interface operations {
                 status?: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
                 /** @description The Conflicts tab: has_conflict=true. */
                 has_conflict?: "true" | "false";
-                /** @description Request number (R-1053 or 1053), customer name, email, or event name. */
+                /** @description Request number (R-1053 or 1053), customer name, email, event, player, or club / team name. */
                 search?: unknown;
                 page?: number;
                 page_size?: number;
@@ -2247,6 +2247,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -2308,6 +2317,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -2598,6 +2614,15 @@ export interface operations {
                         expired_at: string | null;
                         /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                         refundable_cents: number;
+                        /** @description Set when status is unavailable and a reason was given. */
+                        unavailability: {
+                            /** @enum {string} */
+                            reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                            /** @description "Clashes with another booking" */
+                            reason_label: string;
+                            /** @description The note the customer got. */
+                            note: string | null;
+                        } | null;
                         /** @description Set only when status is cancelled. */
                         cancellation: {
                             /** Format: date-time */
@@ -2659,6 +2684,13 @@ export interface operations {
                             add_on_cents: number;
                             /** @description The customer's note for this match. */
                             note: string | null;
+                            /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                            unavailable: {
+                                /** Format: date-time */
+                                at: string;
+                                /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                conflicts_with: string[];
+                            } | null;
                         }[];
                         /** @description The Players table. Empty for whole_team. */
                         players: {
@@ -2964,6 +2996,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -3025,6 +3066,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3317,6 +3365,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -3378,6 +3435,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3577,7 +3641,7 @@ export interface operations {
                 status?: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
                 /** @description The Conflicts tab: has_conflict=true. */
                 has_conflict?: "true" | "false";
-                /** @description Request number (R-1053 or 1053), customer name, email, or event name. */
+                /** @description Request number (R-1053 or 1053), customer name, email, event, player, or club / team name. */
                 search?: unknown;
             };
             header?: never;
@@ -3619,7 +3683,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The matches to approve. Leave out to approve all of them. The others are marked unavailable: they are taken off the total, the deposit and the schedule. */
+                    match_ids?: string[];
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -3744,6 +3815,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -3805,6 +3885,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3948,7 +4035,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The customer reads it in the email. videographer_unavailable: "Videographer not available at this time". schedule_clash: "Clashes with another booking". outside_coverage: "Match or event is outside our coverage". other: "Other reason", not named in the email.
+                     * @enum {string}
+                     */
+                    reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                    /** @description Note to customer. Added to the email. */
+                    note?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4073,6 +4172,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -4134,6 +4242,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -4402,6 +4517,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -4463,6 +4587,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -4638,6 +4769,10 @@ export interface operations {
                             amount_cents: number;
                             /** Format: date-time */
                             paid_at: string;
+                            /** @description "Visa ••4417". null when Stripe does not say. */
+                            method_label: string | null;
+                            /** @description The email the customer paid with in Stripe. */
+                            customer_email: string | null;
                         } | null;
                         /** @description already_used: the booking it counts for. */
                         used_for_request_number: string | null;
@@ -4860,6 +4995,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -4921,6 +5065,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5228,6 +5379,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -5289,6 +5449,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5567,6 +5734,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -5628,6 +5804,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5937,6 +6120,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -5998,6 +6190,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -6309,6 +6508,15 @@ export interface operations {
                             expired_at: string | null;
                             /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
                             refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
                             /** @description Set only when status is cancelled. */
                             cancellation: {
                                 /** Format: date-time */
@@ -6370,6 +6578,13 @@ export interface operations {
                                 add_on_cents: number;
                                 /** @description The customer's note for this match. */
                                 note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -6711,6 +6926,11 @@ export interface operations {
                             field: string;
                             /** Format: date-time */
                             starts_at: string;
+                            /** @description "Sat, Oct 24", in the event's time zone. */
+                            day_label: string;
+                            /** @description "1:00 PM", in the event's time zone. */
+                            time_label: string;
+                            time_zone: string;
                             event_name: string;
                             /** Format: uuid */
                             booking_request_id: string;
@@ -6748,7 +6968,7 @@ export interface operations {
                 /** @description The design shows 6. */
                 page_size?: number;
                 page?: number;
-                /** @description Request number (R-1036 or 1036), customer name, email, or event name. */
+                /** @description Request number (R-1036 or 1036), customer name, email, event, player, or club / team name. */
                 search?: unknown;
                 /** @description A tab. Leave out for All. */
                 status?: "deposit_due" | "balance_due" | "link_sent" | "paid_in_full";
@@ -7245,16 +7465,52 @@ export interface operations {
                                 id: string;
                                 name: string;
                             };
+                            /** @description The request, with what its ⋯ menu needs. */
                             booking_request: {
                                 /** Format: uuid */
                                 id: string;
                                 /** @description "R-1051" */
                                 request_number: string;
                                 customer_name: string;
+                                /** @description All its matches, not only this one. */
+                                match_count: number;
+                                /** @description The whole request's badges: another of its matches can have a conflict. */
+                                flags: {
+                                    /**
+                                     * @description conflict: this request is pending and a match clashes with an approved, confirmed or delivered request, by PRD section 8 (busy 90 min + 30 min travel) ("Conflict with R-1045", red). same_match: another request covers the same match ("Same match as R-1047", blue).
+                                     * @enum {string}
+                                     */
+                                    kind: "conflict" | "same_match";
+                                    /** Format: uuid */
+                                    request_id: string;
+                                    request_number: string;
+                                }[];
+                                /** @description For "Copy deposit link". */
+                                deposit_link: {
+                                    /**
+                                     * Format: uri
+                                     * @description What "Copy deposit link" copies.
+                                     */
+                                    url: string;
+                                    /** @description US cents: 80000 is $800.00. */
+                                    amount_cents: number;
+                                    /** Format: date-time */
+                                    expires_at: string;
+                                    is_expired: boolean;
+                                    /**
+                                     * Format: date-time
+                                     * @description When it was last emailed; null if the email failed.
+                                     */
+                                    sent_at: string | null;
+                                    /** @enum {string} */
+                                    method: "payment_link" | "invoice";
+                                    /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                    method_label: string;
+                                } | null;
                             };
                             /** @description "Highlight + Raw", "Team Coverage". */
                             service_label: string;
-                            /** @description "1 player", "3 players", "Whole team". */
+                            /** @description What this match covers: "1 player · #9 Forward", "2 players · #4 and #8", "3 players", "Carousel + Ballbandars Instagram Publication", "Highlight reel", "Whole team". */
                             service_detail: string;
                             /** @enum {string} */
                             status: "pending_review" | "approved" | "confirmed" | "paid_in_full" | "delivered";
@@ -7277,6 +7533,8 @@ export interface operations {
                                 match_id: string;
                                 /** Format: date-time */
                                 starts_at: string;
+                                /** @description "2:30 PM", the other match, in the time zone of its own event. */
+                                time_label: string;
                                 field: string;
                             }[];
                             /** @description The ⋯ menu: the request's actions, the same as on the Booking requests list. They call the booking request endpoints. */
@@ -8479,7 +8737,7 @@ export interface operations {
                      * @enum {string}
                      */
                     booking_status?: "accepting" | "coming_soon" | "closed";
-                    /** @description IANA time zone. Leave it out to use the server default (America/New_York). */
+                    /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
                 };
             };
@@ -8702,7 +8960,7 @@ export interface operations {
                     image_id?: string;
                     /** @enum {string} */
                     booking_status?: "accepting" | "coming_soon" | "closed";
-                    /** @description IANA time zone. Leave it out to use the server default (America/New_York). */
+                    /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
                 };
             };

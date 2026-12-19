@@ -1,5 +1,119 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/anton';
 
-/* Colours, fonts and radii from Figma go in here as design tokens. */
+/* Design tokens from the Ballbandars Figma file. */
 @theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Anton', 'Inter Variable', sans-serif;
+
+  --color-ink: #12120e;
+  --color-body: #363530;
+  --color-muted: #848484;
+  --color-line: #12120e14;
+  --color-lime: #e4f24a;
+  --color-danger: #ee5841;
+  --color-danger-bg: #fef1f1;
+  --color-canvas: #f6f6f6;
+  --color-green: #01a458;
+  --color-green-bg: #f1fef5;
+  --color-blue: #1d4ed8;
+  --color-blue-bg: #f0f7ff;
+  --color-maroon: #8e3b09;
+  --color-yellow-bg: #fdfaec;
+  --color-purple: #9031aa;
+  --color-purple-bg: #f3e9f6;
+}
+
+/* Figma's scrollbar in a pop-up: a 6px bar, 4px from the edge. */
+@utility slim-scrollbar {
+  &::-webkit-scrollbar {
+    width: 14px;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-thumb {
+    border: solid transparent;
+    border-width: 0 4px;
+    border-radius: 7px;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-track {
+    margin-block: 6px;
+    background-color: var(--color-canvas);
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: #d8d8d8;
+  }
+}
+
+/*
+ * On a phone a table is a list of cards: every row is a card, and the header is only for screen
+ * readers. A cell with a data-label is a line with that label; place the others on the card's
+ * two columns (--card-columns).
+ */
+@utility table-cards {
+  @media (width < 48rem) {
+    position: relative;
+    display: block;
+
+    & colgroup {
+      display: none;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody {
+      display: block;
+    }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: var(--card-columns, minmax(0, 1fr) auto);
+      gap: 10px 12px;
+      height: auto;
+      padding: 16px;
+    }
+    & tbody:first-of-type tr:first-child {
+      border-top: 0;
+    }
+    & td {
+      display: block;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      white-space: normal;
+    }
+    & td[data-label] {
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: right;
+    }
+    & td[data-label]::before {
+      flex-shrink: 0;
+      color: var(--color-muted);
+      font-weight: 400;
+      content: attr(data-label);
+    }
+  }
+}
+
+/* iPhones zoom in on a field whose text is smaller than 16px. Outside the layers, so it wins. */
+@media (width < 48rem) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
 }

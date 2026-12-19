@@ -1,0 +1,18 @@
+# `docker compose up` runs the admin panel. Every image is pinned; none is `latest`.
+# docker-compose.override.yml is applied automatically for local hot reload.
+# The API runs from the backend repo; start it there first.
+
+# Not "ballbanders": that is the backend's project, and sharing it would mix the two.
+name: ballbanders-admin
+
+services:
+  web:
+    build:
+      context: .
+      target: runtime
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    # The API only accepts calls from http://localhost:5173 (its ADMIN_WEB_URL).
+    ports:
+      - '5173:8080'
+    restart: unless-stopped
