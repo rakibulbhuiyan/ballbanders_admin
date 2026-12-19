@@ -19,6 +19,12 @@ export function parseMoney(text: string) {
     : null;
 }
 
+/** "640 KB" or "1.2 MB" */
+export function fileSize(bytes: number) {
+  const kb = Math.ceil(bytes / 1024);
+  return kb < 1024 ? `${kb} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+}
+
 /** "1 player", "3 players", "2 matches". */
 export function count(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -46,18 +52,17 @@ export function dayLabel(date: Date | string, weekday: 'short' | 'long') {
   });
 }
 
-/** "1:00 PM", in the viewer's time zone unless another one is given. */
-export function timeLabel(iso: string, timeZone?: string) {
-  return new Date(iso).toLocaleTimeString('en-US', {
+/**
+ * "Thu, Oct 22 · 11:20 AM", in the viewer's time zone: for when something was sent, paid or
+ * approved. A match has its own labels from the API, in the time zone of its event.
+ */
+export function dateTimeLabel(iso: string) {
+  const time = new Date(iso).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone,
   });
+  return `${dayLabel(iso, 'short')} · ${time}`;
 }
-
-/** "Thu, Oct 22 · 11:20 AM" */
-export const dateTimeLabel = (iso: string) =>
-  `${dayLabel(iso, 'short')} · ${timeLabel(iso)}`;
 
 /** "5 min ago", "4 h ago", "Yesterday", "3 days ago". */
 export function timeAgo(iso: string, now = new Date()) {

@@ -964,7 +964,7 @@ export interface paths {
         put?: never;
         /**
          * Add event
-         * @description The Add event panel. Upload the image first (POST /admin/event-images) and send its id. booking_status defaults to coming_soon, as the panel does. time_zone is optional: the panel has no field yet, so the server default is used.
+         * @description The Add event panel. Upload the image first (POST /admin/event-images) and send its id. booking_status defaults to coming_soon, as the panel does. The panel has no time zone field: without time_zone it comes from the city and state in location.
          */
         post: operations["EventsController_create"];
         delete?: never;
@@ -6926,6 +6926,11 @@ export interface operations {
                             field: string;
                             /** Format: date-time */
                             starts_at: string;
+                            /** @description "Sat, Oct 24", in the event's time zone. */
+                            day_label: string;
+                            /** @description "1:00 PM", in the event's time zone. */
+                            time_label: string;
+                            time_zone: string;
                             event_name: string;
                             /** Format: uuid */
                             booking_request_id: string;
@@ -7528,6 +7533,8 @@ export interface operations {
                                 match_id: string;
                                 /** Format: date-time */
                                 starts_at: string;
+                                /** @description "2:30 PM", the other match, in the time zone of its own event. */
+                                time_label: string;
                                 field: string;
                             }[];
                             /** @description The ⋯ menu: the request's actions, the same as on the Booking requests list. They call the booking request endpoints. */
@@ -8730,7 +8737,7 @@ export interface operations {
                      * @enum {string}
                      */
                     booking_status?: "accepting" | "coming_soon" | "closed";
-                    /** @description IANA time zone. Leave it out to use the server default (America/New_York). */
+                    /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
                 };
             };
@@ -8953,7 +8960,7 @@ export interface operations {
                     image_id?: string;
                     /** @enum {string} */
                     booking_status?: "accepting" | "coming_soon" | "closed";
-                    /** @description IANA time zone. Leave it out to use the server default (America/New_York). */
+                    /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
                 };
             };

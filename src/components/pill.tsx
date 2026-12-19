@@ -9,6 +9,7 @@ const tones = {
   purple: 'bg-purple-bg text-purple',
   red: 'bg-danger-bg text-danger',
   gray: 'bg-canvas text-body',
+  muted: 'bg-canvas text-muted',
 };
 type Tone = keyof typeof tones;
 

@@ -4,6 +4,7 @@ import { AppShell, type Crumb } from '@/components/app-shell';
 import { BookingRequestsPage } from '@/pages/booking-requests';
 import { ForgotPasswordPage, ResetLinkSentPage } from '@/pages/forgot-password';
 import { BookingRequestPage, RequestNumber } from '@/pages/booking-request';
+import { EventsPage } from '@/pages/events';
 import { HomePage } from '@/pages/home';
 import { NotBuiltPage } from '@/pages/not-built';
 import { NotFoundPage } from '@/pages/not-found';
@@ -69,7 +70,7 @@ export const routes = [
             element: <SchedulePage />,
             handle: crumb('Coverage schedule'),
           },
-          notBuilt('events', 'Events'),
+          { path: 'events', element: <EventsPage />, handle: crumb('Events') },
           notBuilt('payments', 'Payments'),
           notBuilt('pricing', 'Pricing & rules'),
           {

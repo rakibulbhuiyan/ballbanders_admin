@@ -46,6 +46,72 @@
   }
 }
 
+/*
+ * On a phone a table is a list of cards: every row is a card, and the header is only for screen
+ * readers. A cell with a data-label is a line with that label; place the others on the card's
+ * two columns (--card-columns).
+ */
+@utility table-cards {
+  @media (width < 48rem) {
+    position: relative;
+    display: block;
+
+    & colgroup {
+      display: none;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody {
+      display: block;
+    }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: var(--card-columns, minmax(0, 1fr) auto);
+      gap: 10px 12px;
+      height: auto;
+      padding: 16px;
+    }
+    & tbody:first-of-type tr:first-child {
+      border-top: 0;
+    }
+    & td {
+      display: block;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      white-space: normal;
+    }
+    & td[data-label] {
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: right;
+    }
+    & td[data-label]::before {
+      flex-shrink: 0;
+      color: var(--color-muted);
+      font-weight: 400;
+      content: attr(data-label);
+    }
+  }
+}
+
+/* iPhones zoom in on a field whose text is smaller than 16px. Outside the layers, so it wins. */
+@media (width < 48rem) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer base {
   body {
     @apply bg-white font-sans text-ink antialiased;

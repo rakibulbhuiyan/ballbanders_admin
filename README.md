@@ -1,6 +1,6 @@
 # Ballbanders Admin
 
-The admin panel for Ballbanders: a browser app, desktop first and tablet friendly. It talks to
+The admin panel for Ballbanders: a browser app, desktop first, and it works on tablets and phones. It talks to
 the API in [ballbanders-backend](https://github.com/Jumatechs-Software/ballbanders-backend).
 
 React, TypeScript, Vite, Tailwind CSS, React Router and TanStack Query.

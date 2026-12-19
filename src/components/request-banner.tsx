@@ -18,7 +18,6 @@ import {
   listLabel,
   matchNames,
   money,
-  timeLabel,
   timeLeft,
 } from '@/lib/format';
 
@@ -127,7 +126,7 @@ function ConflictBanner(props: OverlapBannerProps) {
         single && other.statusLabel
           ? ` (${other.statusLabel.toLowerCase()})`
           : '';
-      return `${other.request_number}${status} on ${other.field} at ${timeLabel(other.starts_at, booking.event_time_zone)}`;
+      return `${other.request_number}${status} on ${other.field} at ${other.time_label}`;
     });
     return `Match ${match.match_number} (${matchPlace(match)}) overlaps ${listLabel(places)}.`;
   });

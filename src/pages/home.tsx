@@ -25,7 +25,6 @@ import {
   linkExpiry,
   money,
   shortDate,
-  timeLabel,
 } from '@/lib/format';
 
 /** Figma 1 · Dashboard. */
@@ -99,7 +98,7 @@ function Stats() {
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="flex items-center gap-4 rounded-2xl bg-white p-4"
+            className="flex items-center gap-4 rounded-2xl bg-white p-4 max-md:gap-3 max-md:p-3 max-md:last:col-span-2"
           >
             <span
               className={cn(
@@ -215,7 +214,7 @@ function PaymentsToCollect() {
         {rows.map((row) => (
           <li
             key={`${row.booking_request_id}-${row.kind}`}
-            className="flex items-center gap-4 border-b border-line p-4 text-xs last:border-b-0 sm:gap-8"
+            className="flex items-center gap-4 border-b border-line p-4 text-xs last:border-b-0 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-2.5 md:gap-8"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="truncate leading-4 font-semibold">
@@ -238,15 +237,17 @@ function PaymentsToCollect() {
             ) : (
               <Pill tone="yellow">Balance due</Pill>
             )}
-            <BookingMenu
-              booking={{
-                id: row.booking_request_id,
-                request_number: row.request_number,
-                customer_name: row.customer_name,
-                actions: row.actions,
-                deposit_link: row.kind === 'deposit' ? row.link : null,
-              }}
-            />
+            <div className="flex max-md:col-start-2 max-md:row-start-1 max-md:justify-end">
+              <BookingMenu
+                booking={{
+                  id: row.booking_request_id,
+                  request_number: row.request_number,
+                  customer_name: row.customer_name,
+                  actions: row.actions,
+                  deposit_link: row.kind === 'deposit' ? row.link : null,
+                }}
+              />
+            </div>
           </li>
         ))}
       </ul>
@@ -278,7 +279,7 @@ function UpcomingMatches() {
     <Card title="Upcoming matches" viewAll="/schedule" headerClass="h-14 pr-3">
       <div className="px-4 pb-8">
         <div className="overflow-x-auto rounded-xl border border-line">
-          <table className="w-full min-w-[526px] table-fixed text-left text-xs leading-[1.4]">
+          <table className="table-cards w-full table-fixed text-left text-xs leading-[1.4] md:min-w-[526px]">
             <colgroup>
               {matchColumns.map((column) => (
                 <col key={column.label} style={{ width: column.width }} />
@@ -312,8 +313,8 @@ function UpcomingMatches() {
 
 function MatchRow({ row }: { row: UpcomingMatch }) {
   return (
-    <tr className="relative border-t border-line hover:bg-canvas/50">
-      <td className="py-4 pl-4 leading-[1.45]">
+    <tr className="relative border-t border-line [--card-columns:1fr_1fr] hover:bg-canvas/50">
+      <td className="py-4 pl-4 leading-[1.45] max-md:col-span-2">
         <p className="font-semibold">
           {[row.team_name, row.age_group].filter(Boolean).join(' · ')}
         </p>
@@ -327,8 +328,8 @@ function MatchRow({ row }: { row: UpcomingMatch }) {
         </p>
       </td>
       <td className="py-4">
-        <p className="font-semibold">{timeLabel(row.starts_at)}</p>
-        <p className="text-muted">{dayLabel(row.starts_at, 'short')}</p>
+        <p className="font-semibold">{row.time_label}</p>
+        <p className="text-muted">{row.day_label}</p>
       </td>
       <td className="py-4 pr-1">
         <p className="truncate font-semibold">{row.event_name}</p>

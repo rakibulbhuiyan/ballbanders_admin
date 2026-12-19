@@ -79,6 +79,7 @@ const overlap = (kind: string, number: string, id: string) => ({
   request_number: number,
   match_id: id,
   starts_at: '2026-10-31T18:30:00.000Z',
+  time_label: '2:30 PM',
   field: 'Field 3',
 });
 const scheduled = (id: string, owner: string, name: string, overlaps = {}) => ({
@@ -151,6 +152,22 @@ beforeEach(() => {
   session.save({ access_token: 'a', refresh_token: 'r' });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it('shows a match of another event at the local time of that event', async () => {
+  const arizona = {
+    ...overlap('conflict', 'R-1047', 'o1'),
+    time_label: '11:30 AM',
+  };
+  serve(request, [
+    scheduled('m1', 'id-1050', 'Sofia Diaz', [arizona]),
+    scheduled('m2', 'id-1050', 'Sofia Diaz'),
+  ]);
+  open();
+
+  expect(
+    await screen.findByText(/overlaps R-1047 on Field 3 at 11:30 AM\./),
+  ).toBeVisible();
+});
 
 it('shows which match clashes, and with what (05)', async () => {
   serve();

@@ -12,6 +12,7 @@ import { errorMessage, fieldErrors } from '@/api/errors';
 import alertIcon from '@/assets/admin/icon-alert-red.svg';
 import { compactButtonClass } from '@/components/button';
 import { Dialog, DialogRows } from '@/components/dialog';
+import { inputClass } from '@/components/form-field';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
 import { dateTimeLabel, money, parseMoney, shortDate } from '@/lib/format';
@@ -42,8 +43,6 @@ const methods: { value: Outside['method']; label: string }[] = [
   { value: 'check', label: 'Check' },
   { value: 'other', label: 'Other' },
 ];
-const inputClass =
-  'block h-10 w-full min-w-0 rounded-lg border border-line bg-white px-3 text-sm outline-none placeholder:text-muted focus-visible:border-ink';
 
 /** Confirming a booking by hand. Usually Stripe does it. Figma 10 to 10e. */
 export function ConfirmDepositDialog({

@@ -147,7 +147,7 @@ function Table({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-line">
-      <table className="w-full min-w-[700px] text-left text-[13px] leading-[1.4]">
+      <table className="table-cards w-full text-left text-[13px] leading-[1.4] md:min-w-[700px]">
         <thead className="h-[33px] bg-canvas text-xs text-body">
           <tr>
             {columns.map(([label, width]) => (
@@ -167,11 +167,19 @@ function Table({
   );
 }
 
-const cellClass = 'pr-2 first:pl-3.5 last:pr-3.5';
+const cellClass = 'pr-2 md:first:pl-3.5 md:last:pr-3.5';
 
-function Cell({ children }: { children: ReactNode }) {
+function Cell({
+  label,
+  children,
+}: {
+  /** The name of its column. A phone shows it beside the value. */
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <td
+      data-label={label}
       className={cn(cellClass, 'h-[41px] py-1.5 font-medium whitespace-nowrap')}
     >
       {children ?? '—'}
@@ -228,32 +236,32 @@ function Matches({
             return (
               <Fragment key={match.id}>
                 <tr className={cn('border-t border-line', rowClass)}>
-                  <Cell>{match.match_number}</Cell>
-                  <Cell>{match.day_label}</Cell>
-                  <Cell>{match.time_label}</Cell>
-                  <Cell>{match.field}</Cell>
-                  <Cell>{match.opponent}</Cell>
+                  <Cell label="Match">{match.match_number}</Cell>
+                  <Cell label="Date">{match.day_label}</Cell>
+                  <Cell label="Kickoff">{match.time_label}</Cell>
+                  <Cell label="Field">{match.field}</Cell>
+                  <Cell label="Opponent">{match.opponent}</Cell>
                   {isTeam ? (
                     <>
-                      <Cell>{match.format_label}</Cell>
-                      <Cell>
+                      <Cell label="Format">{match.format_label}</Cell>
+                      <Cell label="Publication">
                         {match.add_on_cents > 0
                           ? `+${money(match.add_on_cents)}`
                           : null}
                       </Cell>
-                      <Cell>
+                      <Cell label="Total">
                         {money(match.rate_cents + match.add_on_cents)}
                       </Cell>
                     </>
                   ) : (
                     <>
-                      <Cell>{match.player_count}</Cell>
-                      <Cell>{match.format_label}</Cell>
-                      <Cell>{rate(match)}</Cell>
+                      <Cell label="Players">{match.player_count}</Cell>
+                      <Cell label="Format">{match.format_label}</Cell>
+                      <Cell label="Rate">{rate(match)}</Cell>
                     </>
                   )}
                   {showLastColumn && (
-                    <Cell>
+                    <Cell label={lastColumn}>
                       {!isPending ? (
                         <StatusPill
                           status={
@@ -274,8 +282,11 @@ function Matches({
                   )}
                 </tr>
                 {match.note && (
-                  <tr className={rowClass}>
-                    <td colSpan={columns.length} className="px-3.5 pb-3">
+                  <tr className={cn('max-md:pt-0!', rowClass)}>
+                    <td
+                      colSpan={columns.length}
+                      className="px-3.5 pb-3 max-md:col-span-2"
+                    >
                       <strong className="font-semibold">Customer note:</strong>{' '}
                       {match.note}
                     </td>
@@ -375,14 +386,14 @@ function Players({ booking }: { booking: BookingDetail }) {
         <tbody>
           {players.map((player) => (
             <tr key={player.id} className="border-t border-line">
-              <Cell>{player.name}</Cell>
-              <Cell>{player.club_team}</Cell>
-              <Cell>{player.league}</Cell>
-              <Cell>{player.age_group}</Cell>
-              <Cell>{player.jersey || null}</Cell>
-              <Cell>{player.position || null}</Cell>
+              <Cell label="Player">{player.name}</Cell>
+              <Cell label="Club / team">{player.club_team}</Cell>
+              <Cell label="League">{player.league}</Cell>
+              <Cell label="Age group">{player.age_group}</Cell>
+              <Cell label="Jersey">{player.jersey || null}</Cell>
+              <Cell label="Position">{player.position || null}</Cell>
               {showMatches && (
-                <Cell>
+                <Cell label="Matches">
                   {matches
                     .filter((match) => match.player_ids.includes(player.id))
                     .map((match) => match.match_number)
@@ -394,12 +405,12 @@ function Players({ booking }: { booking: BookingDetail }) {
           {players.length === 0 &&
             teams.map((team) => (
               <tr key={team.id} className="border-t border-line">
-                <Cell>Whole team</Cell>
-                <Cell>{team.team_name}</Cell>
-                <Cell>{null}</Cell>
-                <Cell>{team.age_group}</Cell>
-                <Cell>{null}</Cell>
-                <Cell>{null}</Cell>
+                <Cell label="Player">Whole team</Cell>
+                <Cell label="Club / team">{team.team_name}</Cell>
+                <Cell label="League">{null}</Cell>
+                <Cell label="Age group">{team.age_group}</Cell>
+                <Cell label="Jersey">{null}</Cell>
+                <Cell label="Position">{null}</Cell>
               </tr>
             ))}
         </tbody>

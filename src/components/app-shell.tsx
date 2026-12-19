@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Link,
@@ -70,16 +70,28 @@ const idleItemClass = `${itemClass} font-medium text-body hover:bg-canvas`;
 export function AppShell() {
   // Tablets start with the narrow sidebar, so the tables get the room.
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1024);
+  // On a phone the sidebar is a menu. It is open on one screen only, so a link closes it.
+  const { key } = useLocation();
+  const [menuKey, setMenuKey] = useState<string | null>(null);
 
   return (
     <div className="flex min-h-dvh bg-canvas">
-      <Sidebar
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((value) => !value)}
-      />
+      <aside
+        className={cn(
+          'sticky top-0 flex h-dvh shrink-0 flex-col gap-6 overflow-y-auto bg-white pb-4 max-md:hidden',
+          collapsed ? 'w-[76px]' : 'w-[260px]',
+        )}
+      >
+        <Sidebar
+          collapsed={collapsed}
+          toggleLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onToggle={() => setCollapsed((value) => !value)}
+        />
+      </aside>
+      {menuKey === key && <PhoneMenu onClose={() => setMenuKey(null)} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 px-5 pt-7 pb-8">
+        <TopBar onOpenMenu={() => setMenuKey(key)} />
+        <main className="flex-1 px-4 pt-5 pb-8 md:px-5 md:pt-7">
           <Outlet />
         </main>
       </div>
@@ -87,11 +99,45 @@ export function AppShell() {
   );
 }
 
+/** The sidebar over the screen, for phones. A tap beside it closes it. */
+function PhoneMenu({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+    ref.current?.focus();
+  }, []);
+
+  return (
+    // The tap is only a shortcut: Escape and the button close it too.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <dialog
+      ref={ref}
+      tabIndex={-1}
+      aria-label="Menu"
+      onClose={onClose}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-white text-ink outline-none backdrop:bg-ink/45"
+    >
+      <div className="flex min-h-full flex-col gap-6 pb-4">
+        <Sidebar
+          collapsed={false}
+          toggleLabel="Close menu"
+          onToggle={onClose}
+        />
+      </div>
+    </dialog>
+  );
+}
+
 function Sidebar({
   collapsed,
+  toggleLabel,
   onToggle,
 }: {
   collapsed: boolean;
+  toggleLabel: string;
   onToggle: () => void;
 }) {
   const labelClass = collapsed ? 'sr-only' : 'flex-1 truncate';
@@ -99,12 +145,7 @@ function Sidebar({
   const tooltip = (label: string) => (collapsed ? label : undefined);
 
   return (
-    <aside
-      className={cn(
-        'sticky top-0 flex h-dvh shrink-0 flex-col gap-6 overflow-y-auto bg-white pb-4',
-        collapsed ? 'w-[76px]' : 'w-[260px]',
-      )}
-    >
+    <>
       <div
         className={cn(
           'flex h-16 shrink-0 items-center border-b border-line px-4',
@@ -116,7 +157,7 @@ function Sidebar({
         )}
         <button
           type="button"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={toggleLabel}
           aria-expanded={!collapsed}
           onClick={onToggle}
           className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-ink"
@@ -164,7 +205,7 @@ function Sidebar({
           </button>
         </div>
       </div>
-    </aside>
+    </>
   );
 }
 
@@ -298,7 +339,7 @@ function Account({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-function TopBar() {
+function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const unread = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => unwrap(api.GET('/admin/notifications/unread-count')),
@@ -312,18 +353,41 @@ function TopBar() {
   });
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-ink/12 px-5">
-      <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap gap-x-2 text-sm leading-[1.4] font-semibold text-muted uppercase">
+    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-ink/12 px-4 max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-canvas md:px-5">
+      <button
+        type="button"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        onClick={onOpenMenu}
+        className="-m-2 shrink-0 cursor-pointer rounded p-2 focus-visible:outline-2 focus-visible:outline-ink md:hidden"
+      >
+        <img src={sidebarIcon} alt="" width={20} height={20} />
+      </button>
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        {/* A phone has no room for "Dashboard /" in front of every screen. */}
+        <ol className="flex gap-x-2 text-sm leading-[1.4] font-semibold text-muted uppercase md:flex-wrap">
           {crumbs.map((crumb, index) => (
-            <li key={crumb.id} className="flex gap-2">
-              {index > 0 && <span aria-hidden>/</span>}
+            <li
+              key={crumb.id}
+              className={cn(
+                'flex min-w-0 gap-2',
+                index === 0 && crumbs.length > 1 && 'max-md:hidden',
+              )}
+            >
+              {index > 0 && (
+                <span
+                  aria-hidden
+                  className={cn(index === 1 && 'max-md:hidden')}
+                >
+                  /
+                </span>
+              )}
               {index === crumbs.length - 1 ? (
-                <span aria-current="page" className="text-ink">
+                <span aria-current="page" className="truncate text-ink">
                   {crumb.name}
                 </span>
               ) : (
-                <Link to={crumb.pathname} className="hover:text-ink">
+                <Link to={crumb.pathname} className="truncate hover:text-ink">
                   {crumb.name}
                 </Link>
               )}

@@ -9,7 +9,7 @@ import {
 import { Dialog, DialogRows } from '@/components/dialog';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
-import { count, listLabel, matchNames, money, timeLabel } from '@/lib/format';
+import { count, listLabel, matchNames, money } from '@/lib/format';
 
 type DialogProps = {
   loading: boolean;
@@ -67,7 +67,7 @@ function ApproveOne({ booking, matches, ...props }: ContentProps) {
       {...props}
       onConfirm={() => props.onConfirm()}
       title={`Approve ${booking.request_number} with a conflict?`}
-      description={`${conflictText(booking, matches, true)} Conflicts include bookings still awaiting a deposit. Approve only if sufficient videographer coverage is available for both matches.`}
+      description={`${conflictText(matches, true)} Conflicts include bookings still awaiting a deposit. Approve only if sufficient videographer coverage is available for both matches.`}
       confirmLabel={`Approve ${deposit}`}
     >
       <div className="mt-4 flex flex-col gap-3">
@@ -115,7 +115,7 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
       {...props}
       onConfirm={() => props.onConfirm(approving.map((match) => match.id))}
       title="Choose matches to approve"
-      description={`${conflictText(booking, matches)} Only approve the matches a videographer can cover. The customer pays only for approved matches.`}
+      description={`${conflictText(matches)} Only approve the matches a videographer can cover. The customer pays only for approved matches.`}
       confirmLabel={`Approve ${count(approving.length, 'match', 'matches')} ${deposit}`}
       disabled={approving.length === 0}
     >
@@ -220,11 +220,7 @@ function LinkNote({
 }
 
 /** "Match 1 overlaps R-1046 (Field 3 · 2:30 PM)." */
-function conflictText(
-  booking: BookingDetail,
-  matches: MatchWithConflicts[],
-  withStatus = false,
-) {
+function conflictText(matches: MatchWithConflicts[], withStatus = false) {
   return matches
     .filter((match) => match.conflicts.length > 0)
     .map((match) => {
@@ -232,7 +228,7 @@ function conflictText(
         const facts = [
           withStatus && other.statusLabel?.toLowerCase(),
           other.field,
-          timeLabel(other.starts_at, booking.event_time_zone),
+          other.time_label,
         ];
         return `${other.request_number} (${facts.filter(Boolean).join(' · ')})`;
       });

@@ -64,7 +64,7 @@ export function BookingTable({
       <table
         aria-busy={query.isPlaceholderData || undefined}
         className={cn(
-          'w-full min-w-[1106px] table-fixed text-left transition-opacity',
+          'table-cards w-full table-fixed text-left transition-opacity md:min-w-[1106px]',
           query.isPlaceholderData && 'opacity-60',
         )}
       >
@@ -103,7 +103,7 @@ function Row({ row }: { row: BookingRow }) {
       ? 'Whole team'
       : count(row.player_count ?? 0, 'player');
   return (
-    <tr className="relative border-t border-line hover:bg-canvas/50">
+    <tr className="relative border-t border-line [--card-columns:1fr_1fr] hover:bg-canvas/50">
       <td className="py-3 pl-4">
         {/* The link covers the whole row; the ⋯ button sits above it. */}
         <Link
@@ -114,11 +114,11 @@ function Row({ row }: { row: BookingRow }) {
         </Link>
         <Sub>{timeAgo(row.created_at)}</Sub>
       </td>
-      <td className="py-3 pr-2">
+      <td className="py-3 pr-2 max-md:col-span-2">
         <Main>{row.customer_name}</Main>
         <Sub className="truncate">{row.customer_email}</Sub>
       </td>
-      <td className="py-3 pr-2">
+      <td className="py-3 pr-2 max-md:col-span-2">
         <Main>{row.event_name}</Main>
         <Sub>{row.service_label}</Sub>
       </td>
@@ -129,15 +129,15 @@ function Row({ row }: { row: BookingRow }) {
         <Main>{money(row.total_cents)}</Main>
         <Sub>{`Deposit ${money(row.deposit_cents)}`}</Sub>
       </td>
-      <td className="py-3">
-        <div className="flex flex-col items-start gap-1">
+      <td className="py-3 max-md:col-span-2">
+        <div className="flex flex-col items-start gap-1 max-md:flex-row max-md:flex-wrap max-md:items-center">
           <StatusPill status={row.status} />
           {row.flags.map((flag) => (
             <FlagPill key={`${flag.kind}-${flag.request_id}`} flag={flag} />
           ))}
         </div>
       </td>
-      <td className="py-3 pr-4">
+      <td className="py-3 pr-4 max-md:col-start-2 max-md:row-start-1">
         <div className="flex justify-end">
           <BookingMenu booking={row} />
         </div>

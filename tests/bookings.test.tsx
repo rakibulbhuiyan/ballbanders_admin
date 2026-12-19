@@ -101,8 +101,11 @@ function serve(extra: Record<string, Handler> = {}) {
           age_group: 'U15',
           opponent: 'Real Salt Lake',
           field: 'Field 1',
-          starts_at: '2026-10-24T17:00:00.000Z',
-          event_name: 'MLS NEXT Flex',
+          starts_at: '2026-10-24T22:00:00.000Z',
+          day_label: 'Sat, Oct 24',
+          time_label: '3:00 PM',
+          time_zone: 'America/Phoenix',
+          event_name: 'Desert Cup Showcase',
           booking_request_id: 'id-1040',
           request_number: 'R-1040',
           coverage: 'players',
@@ -161,6 +164,15 @@ it('shows the dashboard from the API (1)', async () => {
   expect(
     await screen.findByRole('link', { name: 'Notifications (new)' }),
   ).toBeVisible();
+});
+
+it('shows the kickoff where the match is, not where the admin is', async () => {
+  serve();
+  renderApp('/');
+
+  const row = await screen.findByRole('row', { name: /Sporting KC/ });
+  expect(within(row).getByText('3:00 PM')).toBeVisible();
+  expect(within(row).getByText('Sat, Oct 24')).toBeVisible();
 });
 
 it('filters by tab and pages, and keeps both in the address (02)', async () => {

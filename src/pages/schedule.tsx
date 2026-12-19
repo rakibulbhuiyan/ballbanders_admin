@@ -52,7 +52,7 @@ export function SchedulePage() {
         clashes before you approve.
       </PageHeading>
       <section aria-label="Matches" className="rounded-2xl bg-white">
-        <div className="flex min-h-[85px] flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+        <div className="flex min-h-[85px] flex-wrap items-center gap-3 border-b border-line px-4 py-4 md:px-5">
           <div
             className={cn(
               'min-w-60 flex-1 transition-opacity',
@@ -256,7 +256,7 @@ function Day({
     <section aria-label={label}>
       <h3 className="mb-3 text-base leading-5 font-semibold">{label}</h3>
       <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[1106px] table-fixed text-left">
+        <table className="table-cards w-full table-fixed text-left md:min-w-[1106px]">
           <colgroup>
             {columns.map((column) => (
               <col key={column.label} style={{ width: column.width }} />
@@ -321,12 +321,12 @@ function Row({ match }: { match: ScheduleMatch }) {
   // Figma: the small lines are grey in a row with an overlap.
   const subClass = overlaps.length > 0 ? 'text-muted' : 'text-body';
   return (
-    <tr className="relative h-[70px] border-t border-line hover:bg-canvas">
+    <tr className="relative h-[70px] border-t border-line [--card-columns:1fr_1fr] hover:bg-canvas">
       <td className="py-4 pr-2 pl-4">
         <Main>{match.time_label}</Main>
         <Sub className="text-muted">{match.field}</Sub>
       </td>
-      <td className="py-4 pr-6">
+      <td className="py-4 pr-6 max-md:col-span-2">
         <div className="flex items-center gap-1.5">
           <Main>{match.team_name}</Main>
           {match.age_group && (
@@ -363,10 +363,15 @@ function Row({ match }: { match: ScheduleMatch }) {
         </p>
         <Sub className={subClass}>{match.service_detail}</Sub>
       </td>
-      <td className="py-4 pr-2">
+      <td className="py-4 pr-2 max-md:col-span-2">
         <StatusPill status={match.status} />
       </td>
-      <td className="py-4 pr-2">
+      <td
+        className={cn(
+          'py-4 pr-2 max-md:col-span-2',
+          overlaps.length === 0 && 'max-md:hidden!',
+        )}
+      >
         {overlaps.length === 0 ? (
           <span className="text-sm text-muted">—</span>
         ) : (
@@ -382,7 +387,7 @@ function Row({ match }: { match: ScheduleMatch }) {
           </ul>
         )}
       </td>
-      <td className="py-4 pr-4">
+      <td className="py-4 pr-4 max-md:col-start-2 max-md:row-start-1">
         <div className="flex justify-end">
           <BookingMenu booking={{ ...booking, actions: match.actions }} />
         </div>
