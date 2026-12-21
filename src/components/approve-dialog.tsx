@@ -6,6 +6,7 @@ import {
   type BookingMatch,
   type Overlap,
 } from '@/api/bookings';
+import { pricingQueries } from '@/api/pricing';
 import { Dialog, DialogRows } from '@/components/dialog';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
@@ -213,7 +214,7 @@ function LinkNote({
   booking: BookingDetail;
   deposit: string;
 }) {
-  const hours = useQuery(bookingQueries.pricing()).data?.deposits
+  const hours = useQuery(pricingQueries.published()).data?.deposits
     .payment_window_hours;
   const firstName = booking.customer_name.split(' ')[0];
   return `${firstName} gets the ${deposit} deposit link by email${hours ? ` (${count(hours, 'hour')} to pay)` : ''}.`;

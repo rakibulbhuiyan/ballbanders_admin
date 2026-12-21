@@ -46,13 +46,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <output
         aria-live="polite"
-        className="fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+        // The strip lets clicks through: Pricing's bar is beside the toast.
+        className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
       >
         {toast && (
           <div
             key={toast.id}
             className={cn(
-              'flex items-center gap-2.5 rounded-lg py-3 pr-3 pl-4 shadow-sm',
+              'pointer-events-auto flex items-center gap-2.5 rounded-lg py-3 pr-3 pl-4 shadow-sm',
               toast.tone === 'error'
                 ? 'border border-danger bg-danger-bg'
                 : 'bg-lime',

@@ -1,6 +1,6 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, Outlet, useParams } from 'react-router';
 import {
   addNote,
   bookingQueries,
@@ -12,6 +12,7 @@ import {
   type Overlaps,
 } from '@/api/bookings';
 import { errorMessage } from '@/api/errors';
+import { pricingQueries } from '@/api/pricing';
 import backIcon from '@/assets/admin/icon-chevron-left.svg';
 import { depositBreakdown } from '@/components/approve-dialog';
 import { BookingActionButton } from '@/components/booking-actions';
@@ -64,6 +65,8 @@ export function BookingRequestPage() {
           <InternalNotes key={booking.id} booking={booking} />
         </div>
       </div>
+      {/* The Edit booking drawer. */}
+      <Outlet />
     </div>
   );
 }
@@ -512,7 +515,7 @@ function Pricing({ booking }: { booking: BookingDetail }) {
 }
 
 function PricingNote({ booking }: { booking: BookingDetail }) {
-  const pricing = useQuery(bookingQueries.pricing()).data;
+  const pricing = useQuery(pricingQueries.published()).data;
   let text = '';
   if (booking.status === 'approved') {
     text = isPartlyApproved(booking)

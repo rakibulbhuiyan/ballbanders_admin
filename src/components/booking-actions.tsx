@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 import {
   bookingActions,
   bookingsKey,
+  confirmBalance,
   confirmDeposit,
   markUnavailable,
+  sendBalanceLink,
   type BookingAction,
   type BookingRow,
   type DirectAction,
@@ -13,7 +15,8 @@ import {
 import { ApiError, errorMessage } from '@/api/errors';
 import { ApproveDialog } from '@/components/approve-dialog';
 import { compactButtonClass } from '@/components/button';
-import { ConfirmDepositDialog } from '@/components/confirm-deposit-dialog';
+import { ConfirmPaymentDialog } from '@/components/confirm-payment-dialog';
+import { SendBalanceLinkDialog } from '@/components/send-balance-link-dialog';
 import { useToast } from '@/components/toast';
 import { UnavailableDialog } from '@/components/unavailable-dialog';
 
@@ -34,8 +37,6 @@ export const actionLabels: Record<BookingAction, string> = {
 /** The actions that open a screen. The others run here. */
 const actionPaths: Partial<Record<BookingAction, string>> = {
   view: '',
-  send_balance_link: '/send-balance-link',
-  confirm_balance: '/confirm-balance',
   edit: '/edit',
   cancel: '/cancel',
 };
@@ -55,22 +56,30 @@ export type ActionBooking = Pick<
     deposit_link: { url: string } | null;
   };
 
+type Dialogs =
+  'approve' | 'unavailable' | 'deposit' | 'balance' | 'send_balance';
+
+/** The actions that always open a pop-up first. */
+const paymentDialogs: Partial<Record<BookingAction, Dialogs>> = {
+  confirm_deposit: 'deposit',
+  confirm_balance: 'balance',
+  send_balance_link: 'send_balance',
+};
+
 /** Runs the actions of a request, with their pop-ups and toasts. Render `dialog`. */
 export function useBookingAction(booking: ActionBooking) {
   const { id } = booking;
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState<
-    'approve' | 'unavailable' | 'deposit' | null
-  >(null);
+  const [open, setOpen] = useState<Dialogs | null>(null);
   const hasConflict = (booking.flags ?? []).some(
     ({ kind }) => kind === 'conflict',
   );
 
-  // A refused payment can be corrected, so its pop-up stays open and shows why. Not on a 404 or
-  // 409: then someone else, or Stripe, has changed the request.
+  // A refused payment or a Stripe that did not answer can be tried again, so the pop-up stays
+  // open and shows why. Not on a 404 or 409: then someone else, or Stripe, has changed the request.
   const staysOpen = (error: Error | null) =>
-    open === 'deposit' &&
+    (open === 'deposit' || open === 'balance' || open === 'send_balance') &&
     error !== null &&
     !(error instanceof ApiError && [404, 409].includes(error.status));
 
@@ -100,11 +109,12 @@ export function useBookingAction(booking: ActionBooking) {
   }
 
   function run(action: BookingAction) {
+    const opens = paymentDialogs[action];
     if (action === 'copy_deposit_link') void copyDepositLink();
     else if (action === 'mark_unavailable') setOpen('unavailable');
-    else if (action === 'confirm_deposit') {
+    else if (opens) {
       mutation.reset();
-      setOpen('deposit');
+      setOpen(opens);
     }
     // Approving a clash double-books the crew, so it is never one click.
     else if (action === 'approve' && hasConflict) setOpen('approve');
@@ -134,13 +144,32 @@ export function useBookingAction(booking: ActionBooking) {
         hasConflict={hasConflict}
         onConfirm={(body) => mutation.mutate(() => markUnavailable(id, body))}
       />
-    ) : open === 'deposit' ? (
-      <ConfirmDepositDialog
+    ) : open === 'deposit' || open === 'balance' ? (
+      <ConfirmPaymentDialog
+        {...shared}
+        // A new pop-up, with empty fields, for the other kind.
+        key={open}
+        id={id}
+        kind={open}
+        error={mutation.error}
+        onEdit={mutation.reset}
+        onConfirm={(body) =>
+          mutation.mutate(() =>
+            open === 'deposit'
+              ? confirmDeposit(id, body)
+              : confirmBalance(id, body),
+          )
+        }
+      />
+    ) : open === 'send_balance' ? (
+      <SendBalanceLinkDialog
         {...shared}
         id={id}
         error={mutation.error}
         onEdit={mutation.reset}
-        onConfirm={(body) => mutation.mutate(() => confirmDeposit(id, body))}
+        onConfirm={(sendAs) =>
+          mutation.mutate(() => sendBalanceLink(id, sendAs))
+        }
       />
     ) : null;
 

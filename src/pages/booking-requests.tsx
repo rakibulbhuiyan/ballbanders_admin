@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Outlet, useSearchParams } from 'react-router';
 import {
   BOOKING_TABS,
   bookingQueries,
@@ -99,7 +99,11 @@ export function BookingRequestsPage() {
             </button>
           ) : (
             <Link
-              to="/booking-requests/new"
+              // The tab and page stay behind the drawer.
+              to={{
+                pathname: '/booking-requests/new',
+                search: params.toString(),
+              }}
               className={cn(compactButtonClass.primary, 'px-4!')}
             >
               + New booking
@@ -123,6 +127,8 @@ export function BookingRequestsPage() {
           )}
         </div>
       </section>
+      {/* The New booking drawer. */}
+      <Outlet />
     </div>
   );
 }

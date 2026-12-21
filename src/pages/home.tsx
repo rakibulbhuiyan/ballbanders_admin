@@ -17,6 +17,7 @@ import { BookingTable, BookingTabs } from '@/components/booking-table';
 import { compactButtonClass } from '@/components/button';
 import { Pill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
+import { StatCards } from '@/components/stat-cards';
 import { cn } from '@/lib/cn';
 import {
   count,
@@ -94,31 +95,12 @@ function Stats() {
           </Link>
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="flex items-center gap-4 rounded-2xl bg-white p-4 max-md:gap-3 max-md:p-3 max-md:last:col-span-2"
-          >
-            <span
-              className={cn(
-                'grid size-[46px] shrink-0 place-items-center rounded-full',
-                stat.tint,
-              )}
-            >
-              <img src={stat.icon} alt="" width={20} height={20} />
-            </span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <dt className="text-sm leading-[18px] font-medium text-body">
-                {stat.label}
-              </dt>
-              <dd className="text-lg leading-[22px] font-semibold">
-                {stat.value ?? (isError ? '–' : '…')}
-              </dd>
-            </div>
-          </div>
-        ))}
-      </dl>
+      <StatCards
+        stats={stats}
+        isError={isError}
+        // On a phone the fifth card takes the whole row.
+        className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5 max-md:[&>:last-child]:col-span-2"
+      />
     </>
   );
 }

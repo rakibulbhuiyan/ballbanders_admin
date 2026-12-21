@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  bookingQueries,
   isPartlyApproved,
   type BookingDetail,
   type BookingMatch,
   type Overlap,
   type Overlaps,
 } from '@/api/bookings';
+import { pricingQueries } from '@/api/pricing';
 import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
 import alertRedIcon from '@/assets/admin/icon-alert-red.svg';
 import usersIcon from '@/assets/admin/icon-users-blue.svg';
@@ -152,7 +152,7 @@ function ConflictBanner(props: OverlapBannerProps) {
 /** Figma 08 and 08b */
 function SameMatchBanner(props: OverlapBannerProps) {
   const { booking } = props;
-  const rates = useQuery(bookingQueries.pricing()).data?.group_rates;
+  const rates = useQuery(pricingQueries.published()).data?.group_rates;
   const found = matchesWith('same_match', props);
 
   // Only Player Highlights has group rates, and only a rate below the 1 player rate is one.
@@ -282,7 +282,7 @@ function ApprovedBanner({ booking }: { booking: BookingDetail }) {
   );
 }
 
-function Banner({
+export function Banner({
   tone,
   icon,
   title,

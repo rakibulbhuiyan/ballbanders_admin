@@ -18,18 +18,9 @@ import closeIcon from '@/assets/auth/icon-close.svg';
 import { StatusPill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
 import { count } from '@/lib/format';
+import { useSettled } from '@/lib/use-settled';
 
 export const SEARCH_PLACEHOLDER = 'ID, name, email or event';
-
-/** The value once it has not changed for a moment. */
-function useSettled(value: string, delay = 200) {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-}
 
 /**
  * Figma 25 results, 25a no results, 25b many results. It searches while the admin types.
@@ -47,7 +38,7 @@ export function SearchDialog({
   const listId = useId();
   const [text, setText] = useState(initialText);
   const typed = text.trim();
-  const q = useSettled(typed);
+  const q = useSettled(typed, 200);
   const search = useQuery(bookingQueries.search(q));
   // While the next text loads, the results of the last one stay.
   const results = typed && q ? search.data : undefined;
