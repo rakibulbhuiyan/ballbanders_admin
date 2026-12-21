@@ -12,7 +12,6 @@ import {
 import { api, signOut } from '@/api/client';
 import { unwrap } from '@/api/errors';
 import avatar from '@/assets/admin/avatar.png';
-import bellIcon from '@/assets/admin/icon-bell.svg';
 import calendarIcon from '@/assets/admin/icon-calendar.svg';
 import cardIcon from '@/assets/admin/icon-card.svg';
 import externalIcon from '@/assets/admin/icon-external.svg';
@@ -26,6 +25,7 @@ import logOutIcon from '@/assets/admin/icon-log-out.svg';
 import searchIcon from '@/assets/admin/icon-search.svg';
 import sidebarIcon from '@/assets/admin/icon-sidebar.svg';
 import tagIcon from '@/assets/admin/icon-tag.svg';
+import { NotificationBell } from '@/components/notifications';
 import { SEARCH_PLACEHOLDER, SearchDialog } from '@/components/search-dialog';
 import { cn } from '@/lib/cn';
 
@@ -340,11 +340,6 @@ function Account({ collapsed }: { collapsed: boolean }) {
 }
 
 function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
-  const unread = useQuery({
-    queryKey: ['notifications', 'unread-count'],
-    queryFn: () => unwrap(api.GET('/admin/notifications/unread-count')),
-  });
-  const hasUnread = (unread.data?.unread_count ?? 0) > 0;
   const crumbs = useMatches().flatMap(({ id, pathname, params, handle }) => {
     if (!handle) return [];
     const { crumb } = handle as Crumb;
@@ -395,16 +390,7 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           ))}
         </ol>
       </nav>
-      <Link
-        to="/notifications"
-        aria-label={hasUnread ? 'Notifications (new)' : 'Notifications'}
-        className="relative grid size-[38px] shrink-0 place-items-center rounded-full bg-white focus-visible:outline-2 focus-visible:outline-ink"
-      >
-        <img src={bellIcon} alt="" width={20} height={20} />
-        {hasUnread && (
-          <span className="absolute top-[2.5px] left-7 size-2.5 rounded-full bg-danger shadow-[0_2px_5px_-1px_#0000001f]" />
-        )}
-      </Link>
+      <NotificationBell />
     </header>
   );
 }

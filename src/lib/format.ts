@@ -94,6 +94,19 @@ export function timeAgo(iso: string, now = new Date()) {
   return days === 1 ? 'Yesterday' : `${days} days ago`;
 }
 
+/** An alert's age, as the API writes it: "12 min ago", "1 h ago", "Yesterday", "Oct 21". */
+export function noticeTime(iso: string, now = new Date()) {
+  const then = new Date(iso);
+  const elapsed = now.getTime() - then.getTime();
+  if (elapsed < DAY) return timeAgo(iso, now);
+  if (elapsed < 2 * DAY) return 'Yesterday';
+  return then.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(then.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
 /** "Link expires in 5h", "Link expires in 20m" or "Link expired". */
 export function linkExpiry(iso: string, now = new Date()) {
   const left = new Date(iso).getTime() - now.getTime();

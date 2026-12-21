@@ -99,7 +99,6 @@ export const routes = [
             element: <SettingsPage />,
             handle: crumb('Settings'),
           },
-          notBuilt('notifications', 'Notifications'),
         ],
       },
     ],

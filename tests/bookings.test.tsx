@@ -162,7 +162,7 @@ it('shows the dashboard from the API (1)', async () => {
   expect(await screen.findByText('HL + RAW')).toBeVisible();
   expect(screen.getByText(/Stripe is not connected/)).toBeVisible();
   expect(
-    await screen.findByRole('link', { name: 'Notifications (new)' }),
+    await screen.findByRole('button', { name: 'Notifications (new)' }),
   ).toBeVisible();
 });
 
