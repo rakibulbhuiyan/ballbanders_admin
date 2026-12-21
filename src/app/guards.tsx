@@ -5,7 +5,10 @@ import { session } from '@/api/session';
 const useSignedIn = () =>
   useSyncExternalStore(session.subscribe, session.isSignedIn);
 
-/** Pages for a signed-in admin. Without a session, go to Sign in and come back after. */
+/**
+ * Pages for a signed-in admin. Without a session, go to Sign in and come back after; after the
+ * admin's own Sign out, the next Sign in opens the dashboard.
+ */
 export function RequireAuth() {
   const location = useLocation();
   if (!useSignedIn()) {
@@ -13,7 +16,11 @@ export function RequireAuth() {
       <Navigate
         to="/sign-in"
         replace
-        state={{ from: location.pathname + location.search }}
+        state={
+          session.signedOutHere()
+            ? undefined
+            : { from: location.pathname + location.search }
+        }
       />
     );
   }

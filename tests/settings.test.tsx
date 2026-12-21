@@ -5,11 +5,15 @@ import { session } from '@/api/session';
 import { mockApi, renderApp } from './helpers';
 
 const CHANGE = '/admin/settings/change-password';
+const EMAIL = '/admin/settings/notification-email';
 const account = { name: 'Ballbandars', email: 'admin@ballbandars.com' };
-const settings = (payments = {}) => ({
+const settings = (
+  payments = {},
+  notification_email = 'bookings@ballbandars.com',
+) => ({
   status: 200,
   body: {
-    admin_account: account,
+    admin_account: { ...account, notification_email },
     payments: {
       stripe_status: 'connected',
       payout_bank: 'Mercury',
@@ -63,6 +67,11 @@ it('shows the account and the payment setup (23a)', async () => {
   const admin = await screen.findByRole('region', { name: 'Admin account' });
   expect(within(admin).getByText('Ballbandars')).toBeVisible();
   expect(within(admin).getByText('admin@ballbandars.com')).toBeVisible();
+  expect(within(admin).getByText('Used to sign in')).toBeVisible();
+  expect(within(admin).getByText('bookings@ballbandars.com')).toBeVisible();
+  expect(
+    within(admin).getByText('Booking notifications go here'),
+  ).toBeVisible();
 
   const payments = screen.getByRole('region', { name: 'Payments' });
   expect(within(payments).getByText('Connected')).toBeVisible();
@@ -183,6 +192,84 @@ it('asks for every field first, and Cancel sends nothing', async () => {
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(sent(CHANGE)).toHaveLength(0);
+});
+
+/** Opens the notification email pop-up and sends the address typed in. */
+async function changeEmail(email: string) {
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Change notification email' }),
+  );
+  const field = screen.getByLabelText('Notification email');
+  expect(field).toHaveValue('bookings@ballbandars.com');
+  await user.clear(field);
+  await user.type(field, email);
+  await user.click(screen.getByRole('button', { name: 'Save email' }));
+}
+
+it('changes the notification email; the sign-in email stays', async () => {
+  const { sent } = openSettings({
+    '/admin/settings': [settings(), settings({}, 'coach@ballbandars.com')],
+    [EMAIL]: [
+      {
+        status: 200,
+        body: {
+          message: 'Booking notifications now go to coach@ballbandars.com',
+          notification_email: 'coach@ballbandars.com',
+        },
+      },
+    ],
+  });
+  await changeEmail('coach@ballbandars.com');
+
+  expect(
+    await screen.findByText(
+      'Booking notifications now go to coach@ballbandars.com',
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const admin = screen.getByRole('region', { name: 'Admin account' });
+  expect(await within(admin).findByText('coach@ballbandars.com')).toBeVisible();
+  expect(within(admin).getByText('admin@ballbandars.com')).toBeVisible();
+  expect(sent(EMAIL)[0]!.method).toBe('PUT');
+  await expect(sent(EMAIL)[0]!.json()).resolves.toEqual({
+    notification_email: 'coach@ballbandars.com',
+  });
+});
+
+it('shows a refused address under the field, and the pop-up stays open', async () => {
+  openSettings({
+    [EMAIL]: [
+      refused('validation_failed', {
+        notification_email: ['Enter a valid email address.'],
+      }),
+      refused('rate_limited'),
+    ],
+  });
+  await changeEmail('coach@ballbandars');
+
+  const field = screen.getByLabelText('Notification email');
+  await waitFor(() =>
+    expect(field).toHaveAccessibleDescription('Enter a valid email address.'),
+  );
+  expect(field).toBeInvalid();
+  expect(screen.getByRole('dialog')).toBeVisible();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Save email' }));
+  expect(await screen.findByText('Not possible now.')).toBeVisible();
+});
+
+it('Cancel leaves the notification email as it was', async () => {
+  const { sent } = openSettings();
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Change notification email' }),
+  );
+  await user.clear(screen.getByLabelText('Notification email'));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('bookings@ballbandars.com')).toBeVisible();
+  expect(sent(EMAIL)).toHaveLength(0);
 });
 
 it('signs out', async () => {
