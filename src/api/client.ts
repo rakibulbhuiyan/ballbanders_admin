@@ -103,10 +103,14 @@ async function runRefresh(): Promise<boolean> {
     : refresh();
 }
 
-/** Ends the session here and on the server. */
-export async function signOut() {
+/**
+ * Ends the session here and on the server. `ended`: the server ended it (the admin was disabled
+ * or the password changed elsewhere), so Sign in comes back to this page; otherwise the admin
+ * chose Sign out and the next Sign in opens the dashboard.
+ */
+export async function signOut({ ended = false }: { ended?: boolean } = {}) {
   const refreshToken = session.refreshToken();
-  session.clear();
+  session.clear({ signedOut: !ended });
   if (refreshToken) {
     await api
       .POST('/admin/auth/sign-out', { body: { refresh_token: refreshToken } })

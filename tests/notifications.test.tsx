@@ -75,7 +75,11 @@ function serve(extra: Parameters<typeof serveApi>[0] = {}) {
       email: 'admin@ballbandars.com',
     }),
     'GET /admin/settings': () => ({
-      admin_account: { name: 'Ballbandars', email: 'admin@ballbandars.com' },
+      admin_account: {
+        name: 'Ballbandars',
+        email: 'admin@ballbandars.com',
+        notification_email: 'admin@ballbandars.com',
+      },
       payments: {
         stripe_status: 'connected',
         payout_bank: 'Mercury',

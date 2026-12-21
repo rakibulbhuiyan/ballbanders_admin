@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
@@ -95,6 +95,69 @@ it('signs in, saves the session and opens the app', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   expect(session.refreshToken()).toBe('refresh-1');
   expect(await screen.findByText('Rakib')).toBeVisible();
+});
+
+const settings = {
+  admin_account: { ...admin, notification_email: admin.email },
+  payments: {
+    stripe_status: 'connected',
+    payout_bank: 'Mercury',
+    stripe_dashboard_url: 'https://dashboard.stripe.com',
+  },
+};
+const signedIn = { status: 200, body: { ...tokens, admin } };
+const unread = { status: 200, body: { unread_count: 0, unread_label: null } };
+
+it('after Sign out, the next Sign in opens the dashboard, not the page left', async () => {
+  session.save({ access_token: 'access-1', refresh_token: 'refresh-1' });
+  mockApi({
+    '/admin/auth/me': [
+      { status: 200, body: admin },
+      { status: 200, body: admin },
+    ],
+    '/admin/settings': [{ status: 200, body: settings }],
+    '/admin/notifications/unread-count': [unread, unread],
+    '/admin/auth/sign-out': [{ status: 204 }],
+    '/admin/auth/sign-in': [signedIn],
+  });
+  const router = renderApp('/settings');
+  await screen.findByText('Mercury');
+  await userEvent.click(
+    within(screen.getByRole('main')).getByRole('button', { name: 'Sign out' }),
+  );
+  await screen.findByRole('heading', { name: 'Welcome back' });
+
+  await fillSignIn('Bb-admin2026');
+
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('when the session ends, Sign in comes back to the same page', async () => {
+  session.save({ access_token: 'expired', refresh_token: 'used' });
+  const ended = {
+    status: 401,
+    body: { code: 'unauthenticated', message: 'Sign in again.' },
+  };
+  mockApi({
+    '/admin/auth/me': [ended, { status: 200, body: admin }],
+    '/admin/settings': [ended, { status: 200, body: settings }],
+    '/admin/notifications/unread-count': [ended, unread],
+    '/admin/auth/refresh': [
+      {
+        status: 401,
+        body: { code: 'refresh_token_reused', message: 'Sign in again.' },
+      },
+    ],
+    '/admin/auth/sign-in': [signedIn],
+  });
+  const router = renderApp('/settings?tab=account');
+  await screen.findByRole('heading', { name: 'Welcome back' });
+
+  await fillSignIn('Bb-admin2026');
+
+  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
+  expect(router.state.location.search).toBe('?tab=account');
+  expect(await screen.findByText('Mercury')).toBeVisible();
 });
 
 it('shows and hides the password with the eye (00b)', async () => {

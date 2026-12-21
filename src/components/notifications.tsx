@@ -369,7 +369,7 @@ function useNotificationStream() {
       stream.addEventListener('signed_out', () => {
         stopped = true;
         stream.close();
-        void signOut();
+        void signOut({ ended: true });
       });
       stream.addEventListener('error', () => {
         stream.close();

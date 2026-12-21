@@ -1137,6 +1137,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/notification-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change notification email
+         * @description Where this admin's booking notification emails go (new requests, payments, cancellations). Saved at once: every alert from then on goes to the new address. The sign-in email does not change. Send the sign-in email to put it back.
+         */
+        put: operations["SettingsController_setNotificationEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/change-password": {
         parameters: {
             query?: never;
@@ -9632,9 +9652,14 @@ export interface operations {
                             name: string;
                             /**
                              * Format: email
-                             * @description Where booking notification emails go.
+                             * @description The sign-in email.
                              */
                             email: string;
+                            /**
+                             * Format: email
+                             * @description Where booking notification emails go. The sign-in email until the admin changes it.
+                             */
+                            notification_email: string;
                         };
                         payments: {
                             /**
@@ -9650,6 +9675,66 @@ export interface operations {
                              */
                             stripe_dashboard_url: string;
                         };
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    SettingsController_setNotificationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Where booking notification emails go from now on. The sign-in email puts it back. */
+                    notification_email: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description "Booking notifications now go to coach@ballbandars.com" */
+                        message: string;
+                        /** Format: email */
+                        notification_email: string;
+                    };
+                };
+            };
+            /** @description validation_failed: details.fields.notification_email holds the message. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
                     };
                 };
             };
