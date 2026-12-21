@@ -52,6 +52,22 @@ export function dayLabel(date: Date | string, weekday: 'short' | 'long') {
   });
 }
 
+/** The value of a date field: "2026-10-24" is "Sat, Oct 24, 2026", or without the year. */
+export function dateFieldLabel(date: string, withYear = false) {
+  // No time zone in the text: it is read as the viewer's own midnight, so the day stays.
+  const day = new Date(`${date}T00:00`);
+  const label = dayLabel(day, 'short');
+  return withYear ? `${label}, ${day.getFullYear()}` : label;
+}
+
+/** The value of a time field: "15:30" is "3:30 PM". */
+export function timeFieldLabel(time: string) {
+  return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 /**
  * "Thu, Oct 22 · 11:20 AM", in the viewer's time zone: for when something was sent, paid or
  * approved. A match has its own labels from the API, in the time zone of its event.

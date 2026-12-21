@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import closeIcon from '@/assets/auth/icon-close.svg';
 import { compactButtonClass } from '@/components/button';
+import { cn } from '@/lib/cn';
 
 /**
  * Figma's panel on the right: a title, a form that scrolls, then Cancel and the action. On a
@@ -14,6 +15,7 @@ export function Drawer({
   loading,
   formId,
   onClose,
+  className,
   children,
 }: {
   title: string;
@@ -25,6 +27,8 @@ export function Drawer({
   /** The form in the content that the action sends. */
   formId: string;
   onClose: () => void;
+  /** Sets `--drawer-header` and `--drawer-end` when the design has other sizes. */
+  className?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -46,9 +50,12 @@ export function Drawer({
           event.preventDefault();
       }}
       onClose={onClose}
-      className="mr-0 ml-auto h-dvh max-h-none w-full max-w-[440px] bg-white text-ink outline-none backdrop:bg-ink/45 open:flex open:flex-col max-md:max-w-none"
+      className={cn(
+        'mr-0 ml-auto h-dvh max-h-none w-full max-w-[440px] bg-white text-ink outline-none backdrop:bg-ink/45 open:flex open:flex-col max-md:max-w-none',
+        className,
+      )}
     >
-      <div className="flex h-[61px] shrink-0 items-center justify-between gap-4 border-b border-line px-6 max-md:px-4">
+      <div className="flex h-[var(--drawer-header,61px)] shrink-0 items-center justify-between gap-4 border-b border-line px-6 max-md:px-4">
         <h2 id={titleId} className="text-lg leading-6 font-semibold">
           {title}
         </h2>
@@ -62,7 +69,7 @@ export function Drawer({
           <img src={closeIcon} alt="" width={20} height={20} />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-8 max-md:px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-[var(--drawer-end,32px)] md:slim-scrollbar md:[scrollbar-gutter:stable] md:pr-2.5 md:pl-6">
         {children}
       </div>
       <div className="flex shrink-0 justify-end gap-2 border-t border-line px-6 py-4 max-md:px-4">

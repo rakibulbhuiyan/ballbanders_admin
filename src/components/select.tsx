@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import chevronIcon from '@/assets/admin/icon-chevron-left.svg';
 import { inputClass, type ControlProps } from '@/components/form-field';
 import { cn } from '@/lib/cn';
@@ -24,6 +24,12 @@ export function Select({
   const [active, setActive] = useState(0);
   const selected = options.findIndex((option) => option.value === value);
   const optionId = (index: number) => `${listId}-${index}`;
+
+  // At the bottom of a drawer the list opens below what shows.
+  useEffect(() => {
+    if (open)
+      document.getElementById(listId)?.scrollIntoView({ block: 'nearest' });
+  }, [open, listId]);
 
   function show() {
     setActive(Math.max(0, selected));

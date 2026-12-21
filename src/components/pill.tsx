@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BookingRow, ScheduleMatch, BookingStatus } from '@/api/bookings';
+import type { PaymentRow, PaymentStatus } from '@/api/payments';
 import { cn } from '@/lib/cn';
 
 const tones = {
@@ -44,6 +45,25 @@ const statuses: Record<Status, { label: string; tone: Tone }> = {
 export function StatusPill({ status }: { status: Status }) {
   const { label, tone } = statuses[status];
   return <Pill tone={tone}>{label}</Pill>;
+}
+
+// Deposit due and Balance due as on the Dashboard's Payments to collect.
+const paymentTones: Record<PaymentStatus, Tone> = {
+  deposit_due: 'blue',
+  balance_due: 'yellow',
+  link_sent: 'purple',
+  paid_in_full: 'green',
+};
+
+/** "Deposit due", "Balance due", "Link sent" or "Paid in full". */
+export function PaymentPill({
+  payment,
+}: {
+  payment: Pick<PaymentRow, 'status' | 'status_label'>;
+}) {
+  return (
+    <Pill tone={paymentTones[payment.status]}>{payment.status_label}</Pill>
+  );
 }
 
 /** Red "Conflict with R-1045" or blue "Same match as R-1047". */

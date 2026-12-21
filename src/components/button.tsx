@@ -5,8 +5,9 @@ import { cn } from '@/lib/cn';
 export const primaryButtonClass =
   'flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-lime px-5 py-3 text-[13px] font-semibold text-ink transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60';
 
-const compactClass =
-  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60';
+const pillClass =
+  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[13px] whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed';
+const compactClass = `${pillClass} disabled:opacity-60`;
 const mediumClass = `${compactClass} px-5 py-2.5 leading-4 font-semibold`;
 const largeClass = `${compactClass} h-11 px-6 font-semibold`;
 
@@ -25,6 +26,12 @@ export const compactButtonClass = {
   largeOutline: `${largeClass} border border-ink/12 text-ink hover:bg-white`,
   /** "Sign out" */
   largeDark: `${largeClass} bg-ink text-white hover:bg-body`,
+  /** "Save & publish" on Pricing: grey, not faded, while there is nothing to publish. */
+  publish: `${pillClass} px-5 py-2.5 leading-4 font-semibold bg-lime text-ink enabled:hover:brightness-95 disabled:bg-[#e8e8e3] disabled:text-ink/60`,
+  /** "Cancel" beside the title on Pricing: the outline on the grey page. */
+  ghost: `${mediumClass} border border-ink/12 text-ink hover:bg-white`,
+  /** "Cancel" on the dark bar at the bottom of Pricing */
+  onDark: `${mediumClass} border border-white/20 text-white hover:bg-white/10`,
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

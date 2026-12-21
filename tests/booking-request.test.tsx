@@ -705,3 +705,43 @@ it('adds an internal note and shows it', async () => {
   expect(await screen.findByText('Call the coach')).toBeVisible();
   expect(box).toHaveValue('');
 });
+
+it('sends the balance link from the lime button (20b)', async () => {
+  const confirmed = {
+    ...request,
+    status: 'confirmed',
+    deposit_paid_at: '2026-10-22T20:14:00.000Z',
+    review_stage: 'review_done',
+    review_stage_label: 'Review done',
+    balance_link: null,
+    flags: [],
+    actions: ['view', 'send_balance_link', 'confirm_balance', 'edit', 'cancel'],
+  };
+  const send = 'POST /admin/booking-requests/id-1050/balance-link/send';
+  const calls = serve(confirmed, undefined, {
+    [send]: () => ({
+      message: 'Balance link sent to sofia.diaz@email.com',
+      email_sent: true,
+      booking_request: confirmed,
+    }),
+  });
+  open();
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole('button', { name: 'Send balance link' }),
+  );
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Send balance link' }),
+  );
+  expect(dialog.getByText('Balance due').nextElementSibling).toHaveTextContent(
+    '$1,150',
+  );
+  await user.click(dialog.getByRole('button', { name: 'Send link' }));
+
+  expect(
+    await screen.findByText('Balance link sent to sofia.diaz@email.com'),
+  ).toBeVisible();
+  expect(posts(calls)).toEqual([
+    { name: send, body: { send_as: 'payment_link' } },
+  ]);
+});

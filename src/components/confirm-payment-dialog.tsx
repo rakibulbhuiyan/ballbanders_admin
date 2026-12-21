@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   bookingQueries,
   bookingsKey,
-  checkDeposit,
+  checkStripe,
   type BookingDetail,
-  type DepositPayment,
+  type PaymentKind,
+  type ReceivedPayment,
   type StripeCheck,
 } from '@/api/bookings';
 import { errorMessage, fieldErrors } from '@/api/errors';
@@ -23,17 +24,35 @@ type DialogProps = {
   error: Error | null;
   /** Something was changed, so the error no longer applies. */
   onEdit: () => void;
-  onConfirm: (body: DepositPayment) => void;
+  onConfirm: (body: ReceivedPayment) => void;
   onClose: () => void;
 };
-type Outside = Extract<DepositPayment, { source: 'outside_stripe' }>;
+type Outside = Extract<ReceivedPayment, { source: 'outside_stripe' }>;
 
-const text = {
-  title: 'Confirm deposit',
-  description:
-    'Use this when Stripe received the payment but this booking didn’t update, or when the customer paid outside Stripe.',
+/** The words that differ between the deposit (Figma 10 to 10e) and the balance (Figma 20). */
+const texts = {
+  deposit: {
+    title: 'Confirm deposit',
+    description:
+      'Use this when Stripe received the payment but this booking didn’t update, or when the customer paid outside Stripe.',
+    confirm: 'Confirm booking',
+    due: 'Deposit due',
+    noun: 'deposit',
+    becomes: 'Confirmed',
+  },
+  balance: {
+    title: 'Confirm balance payment',
+    description:
+      'Use this when Stripe received the balance but this booking didn’t update, or when the customer paid outside Stripe.',
+    confirm: 'Confirm payment',
+    due: 'Balance due',
+    noun: 'balance',
+    becomes: 'Paid in full',
+  },
 };
-const sources: { value: DepositPayment['source']; label: string }[] = [
+type Texts = (typeof texts)[PaymentKind];
+
+const sources: { value: ReceivedPayment['source']; label: string }[] = [
   { value: 'stripe', label: 'Paid Stripe' },
   { value: 'outside_stripe', label: 'Paid outside Stripe' },
 ];
@@ -44,17 +63,28 @@ const methods: { value: Outside['method']; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-/** Confirming a booking by hand. Usually Stripe does it. Figma 10 to 10e. */
-export function ConfirmDepositDialog({
+/** Recording a deposit or a balance by hand. Usually Stripe does it. */
+export function ConfirmPaymentDialog({
   id,
+  kind,
   ...props
-}: DialogProps & { id: string }) {
+}: DialogProps & { id: string; kind: PaymentKind }) {
   const detail = useQuery(bookingQueries.detail(id));
-  if (detail.data) return <ConfirmDeposit {...props} booking={detail.data} />;
+  const text = texts[kind];
+  if (detail.data)
+    return (
+      <ConfirmPayment
+        {...props}
+        kind={kind}
+        text={text}
+        booking={detail.data}
+      />
+    );
   return (
     <Dialog
-      {...text}
-      confirmLabel="Confirm booking"
+      title={text.title}
+      description={text.description}
+      confirmLabel={text.confirm}
       disabled
       loading={false}
       onConfirm={() => undefined}
@@ -65,23 +95,29 @@ export function ConfirmDepositDialog({
   );
 }
 
-function ConfirmDeposit({
+function ConfirmPayment({
   booking,
+  kind,
+  text,
   loading,
   error,
   onEdit,
   onConfirm,
   onClose,
-}: DialogProps & { booking: BookingDetail }) {
+}: DialogProps & { booking: BookingDetail; kind: PaymentKind; text: Texts }) {
   const queryClient = useQueryClient();
   const sourceName = useId();
-  const [source, setSource] = useState<DepositPayment['source']>('stripe');
+  const [source, setSource] = useState<ReceivedPayment['source']>('stripe');
   const [reference, setReference] = useState('');
   const check = useMutation({
-    mutationFn: (value: string) => checkDeposit(booking.id, value),
+    mutationFn: (value: string) => checkStripe(booking.id, kind, value),
     // Such as "the deposit is already paid": then the page behind is out of date.
     onError: () => queryClient.invalidateQueries({ queryKey: bookingsKey }),
   });
+
+  const due =
+    kind === 'deposit' ? booking.deposit_cents : booking.balance_cents;
+  const link = kind === 'deposit' ? booking.deposit_link : booking.balance_link;
 
   // The day where the match is: the admin's own day can already be tomorrow there.
   const [today] = useState(() =>
@@ -90,14 +126,14 @@ function ConfirmDeposit({
     }).format(new Date()),
   );
   const [outside, setOutside] = useState({
-    amount: money(booking.deposit_cents),
+    amount: money(due),
     paid_on: today,
     method: methods[0]!.value,
     reference: '',
   });
   const amount = parseMoney(outside.amount);
 
-  const body: DepositPayment | null =
+  const body: ReceivedPayment | null =
     source === 'stripe'
       ? check.data?.can_confirm
         ? { source, reference: check.variables }
@@ -112,11 +148,11 @@ function ConfirmDeposit({
           }
         : null;
 
-  const link = booking.deposit_link;
   return (
     <Dialog
-      {...text}
-      confirmLabel={source === 'stripe' ? 'Confirm booking' : 'Record payment'}
+      title={text.title}
+      description={text.description}
+      confirmLabel={source === 'stripe' ? text.confirm : 'Record payment'}
       disabled={!body}
       loading={loading}
       onConfirm={() => body && onConfirm(body)}
@@ -155,7 +191,7 @@ function ConfirmDeposit({
         <DialogRows
           className="mt-5 rounded-lg bg-canvas p-4"
           rows={[
-            ['Deposit due', money(booking.deposit_cents)],
+            [text.due, money(due)],
             [
               'Sent as',
               link
@@ -166,6 +202,7 @@ function ConfirmDeposit({
         />
         {source === 'stripe' ? (
           <StripeLookup
+            text={text}
             requestNumber={booking.request_number}
             reference={reference}
             onChange={(value) => {
@@ -205,6 +242,7 @@ function ConfirmDeposit({
 }
 
 function StripeLookup({
+  text,
   requestNumber,
   reference,
   onChange,
@@ -213,6 +251,7 @@ function StripeLookup({
   error,
   onCheck,
 }: {
+  text: Texts;
   requestNumber: string;
   reference: string;
   onChange: (reference: string) => void;
@@ -265,10 +304,14 @@ function StripeLookup({
         {error ? (
           <p className="mt-4 text-[13px] leading-[1.4] text-danger">{error}</p>
         ) : result ? (
-          <CheckResult result={result} requestNumber={requestNumber} />
+          <CheckResult
+            text={text}
+            result={result}
+            requestNumber={requestNumber}
+          />
         ) : (
           <Hint>
-            Confirm booking turns on once Stripe finds the full deposit.
+            {`${text.confirm} turns on once Stripe finds the full ${text.noun}.`}
           </Hint>
         )}
       </output>
@@ -278,9 +321,11 @@ function StripeLookup({
 
 /** The four answers of Stripe. Figma 10a, 10b, 10c and 10e. */
 function CheckResult({
+  text,
   result: { result, message, payment, expected_cents },
   requestNumber,
 }: {
+  text: Texts;
   result: StripeCheck;
   requestNumber: string;
 }) {
@@ -297,7 +342,7 @@ function CheckResult({
               rows={[
                 [
                   'Amount',
-                  `${money(payment.amount_cents)} · matches the deposit`,
+                  `${money(payment.amount_cents)} · matches the ${text.noun}`,
                 ],
                 ['Paid', dateTimeLabel(payment.paid_at)],
                 ...optionalRow('Method', payment.method_label),
@@ -307,8 +352,7 @@ function CheckResult({
           )}
         </div>
         <Hint>
-          {requestNumber} moves to Confirmed. Saved to the booking history with
-          your name and the time.
+          {`${requestNumber} moves to ${text.becomes}. Saved to the booking history with your name and the time.`}
         </Hint>
       </>
     );
@@ -317,7 +361,10 @@ function CheckResult({
     const paid = payment?.amount_cents ?? 0;
     const missing = expected_cents - paid;
     return (
-      <Problem title="Amount doesn’t match the deposit" message={message}>
+      <Problem
+        title={`Amount doesn’t match the ${text.noun}`}
+        message={message}
+      >
         <DialogRows
           className="mt-3"
           rows={[
@@ -340,8 +387,8 @@ function CheckResult({
       />
       <Hint>
         {isUsed
-          ? `Confirm booking stays off. Check the payment ID, or ask the customer for the receipt for ${requestNumber}.`
-          : 'Confirm booking stays off until a matching payment is found.'}
+          ? `${text.confirm} stays off. Check the payment ID, or ask the customer for the receipt for ${requestNumber}.`
+          : `${text.confirm} stays off until a matching payment is found.`}
       </Hint>
     </>
   );

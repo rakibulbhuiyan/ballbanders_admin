@@ -133,12 +133,6 @@ export const bookingQueries = {
       queryKey: [...bookingsKey, 'overlaps', id, eventId],
       queryFn: () => findOverlaps(id, eventId),
     }),
-  /** The published prices: the group rates and how long a customer has to pay. */
-  pricing: () =>
-    queryOptions({
-      queryKey: ['pricing'],
-      queryFn: () => unwrap(api.GET('/admin/pricing')),
-    }),
   /** The numbers on the tabs. With a search: of the requests it finds. */
   counts: (search = '') =>
     queryOptions({
@@ -257,24 +251,50 @@ export const markUnavailable = (id: string, body: Unavailability) =>
 
 export type StripeCheck =
   paths['/admin/booking-requests/{id}/stripe-check']['post']['responses'][200]['content']['application/json'];
-export type DepositPayment =
+export type PaymentKind = 'deposit' | 'balance';
+/** A payment Stripe has, or one made outside Stripe. The same for the deposit and the balance. */
+export type ReceivedPayment =
   paths['/admin/booking-requests/{id}/confirm-deposit']['post']['requestBody']['content']['application/json'];
+/** How the balance goes out: a Stripe payment link or a Stripe invoice. */
+export type BalanceLinkKind = NonNullable<
+  NonNullable<
+    paths['/admin/booking-requests/{id}/balance-link/send']['post']['requestBody']
+  >['content']['application/json']['send_as']
+>;
 
 /** Looks the payment up in Stripe. Saves nothing. */
-export const checkDeposit = (id: string, reference: string) =>
+export const checkStripe = (id: string, kind: PaymentKind, reference: string) =>
   unwrap(
     api.POST('/admin/booking-requests/{id}/stripe-check', {
       ...byId(id),
-      body: { kind: 'deposit', reference },
+      body: { kind, reference },
     }),
   );
 
 /** The booking becomes confirmed and the customer gets the match schedule by email. */
-export const confirmDeposit = (id: string, body: DepositPayment) =>
+export const confirmDeposit = (id: string, body: ReceivedPayment) =>
   unwrap(
     api.POST('/admin/booking-requests/{id}/confirm-deposit', {
       ...byId(id),
       body,
+    }),
+  );
+
+/** The booking becomes paid in full and the customer gets an email. */
+export const confirmBalance = (id: string, body: ReceivedPayment) =>
+  unwrap(
+    api.POST('/admin/booking-requests/{id}/confirm-balance', {
+      ...byId(id),
+      body,
+    }),
+  );
+
+/** Emails the customer a balance link that works for 7 days, or an invoice due in 7 days. */
+export const sendBalanceLink = (id: string, sendAs: BalanceLinkKind) =>
+  unwrap(
+    api.POST('/admin/booking-requests/{id}/balance-link/send', {
+      ...byId(id),
+      body: { send_as: sendAs },
     }),
   );
 

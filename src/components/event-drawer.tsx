@@ -11,12 +11,12 @@ import {
   type EventBody,
   type EventRow,
 } from '@/api/events';
+import { DateInput } from '@/components/date-input';
 import { Drawer } from '@/components/drawer';
-import { FormField, inputClass } from '@/components/form-field';
+import { FormField, inputClass, radioClass } from '@/components/form-field';
 import { ImageField } from '@/components/image-field';
 import { Select } from '@/components/select';
 import { useToast } from '@/components/toast';
-import { cn } from '@/lib/cn';
 
 const statuses: { value: EventRow['booking_status']; label: string }[] = [
   { value: 'accepting', label: 'Accepting' },
@@ -219,7 +219,7 @@ export function EventDrawer({
                     name="booking_status"
                     checked={value === fields.booking_status}
                     onChange={() => set({ booking_status: value })}
-                    className="size-[18px] cursor-pointer appearance-none rounded-full border border-ink/25 bg-clip-content p-1 outline-none checked:border-[1.5px] checked:border-ink checked:bg-ink forced-colors:appearance-auto"
+                    className={radioClass}
                   />
                   {label}
                 </label>
@@ -242,32 +242,5 @@ export function EventDrawer({
         </fieldset>
       </form>
     </Drawer>
-  );
-}
-
-/** The design has no calendar icon: a click anywhere on the field opens the calendar. */
-function DateInput({
-  value,
-  onChange,
-  ...props
-}: {
-  id: string;
-  min?: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <input
-      {...props}
-      type="date"
-      max="9999-12-31"
-      value={value}
-      onChange={({ target }) => onChange(target.value)}
-      className={cn(
-        inputClass,
-        'relative appearance-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
-        !value && 'text-muted',
-      )}
-    />
   );
 }
