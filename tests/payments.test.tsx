@@ -453,7 +453,11 @@ it('confirms a balance that Stripe has (20c)', async () => {
       booking_request: emily,
     }),
   });
-  const { user, dialog } = await choose('R-1036', 'Confirm balance payment');
+  const { user, dialog } = await choose(
+    'R-1036',
+    'Confirm balance payment',
+    'Confirm balance payment · R-1036',
+  );
 
   expect(
     (await dialog.findByText('Balance due')).nextElementSibling,
@@ -511,7 +515,11 @@ it('keeps Confirm payment off when the Stripe payment is too small (20d)', async
       used_for_request_number: null,
     }),
   });
-  const { user, dialog } = await choose('R-1036', 'Confirm balance payment');
+  const { user, dialog } = await choose(
+    'R-1036',
+    'Confirm balance payment',
+    'Confirm balance payment · R-1036',
+  );
   await user.type(
     await dialog.findByRole('textbox', { name: /Stripe payment ID/ }),
     'pi_5{Enter}',
@@ -540,7 +548,11 @@ it('records a balance paid outside Stripe, after a part payment is refused (20e)
   const { calls } = serve({
     [`POST ${base}/confirm-balance`]: () => answer(),
   });
-  const { user, dialog } = await choose('R-1036', 'Confirm balance payment');
+  const { user, dialog } = await choose(
+    'R-1036',
+    'Confirm balance payment',
+    'Confirm balance payment · R-1036',
+  );
   await user.click(await dialog.findByText('Paid outside Stripe'));
 
   const amount = dialog.getByRole('textbox', { name: 'Amount received *' });

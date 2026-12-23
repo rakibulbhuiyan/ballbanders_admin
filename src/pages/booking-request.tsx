@@ -4,6 +4,7 @@ import { Link, Outlet, useParams } from 'react-router';
 import {
   addNote,
   bookingQueries,
+  isBooked,
   isPartlyApproved,
   type BookingAction,
   type BookingDetail,
@@ -23,7 +24,7 @@ import { QueryMessage } from '@/components/query-message';
 import { RequestBanners } from '@/components/request-banner';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
-import { count, dateTimeLabel, money } from '@/lib/format';
+import { count, dateTimeLabel, matchNames, money } from '@/lib/format';
 
 /** The breadcrumb of a request: "R-1050". */
 export function RequestNumber({ id }: { id: string }) {
@@ -31,7 +32,7 @@ export function RequestNumber({ id }: { id: string }) {
   return detail.data?.request_number ?? 'Request';
 }
 
-/** Figma 05 to 10e: one request, from the review to its deposit. */
+/** Figma 05 to 11: one request, from the review to its balance. 22d and 22i once cancelled. */
 export function BookingRequestPage() {
   const { id = '' } = useParams();
   const detail = useQuery(bookingQueries.detail(id));
@@ -89,8 +90,10 @@ function Heading({ booking }: { booking: BookingDetail }) {
       // Once approved, the way out on this page is Cancel booking (Figma 09c).
       !(isApproved && action === 'mark_unavailable'),
   );
-  // While the deposit is due the banner says it (Figma 09).
-  const showApproved = !isApproved || isPartlyApproved(booking);
+  // While the deposit is due the banner says it (Figma 09). Not once paid or cancelled (11, 22d).
+  const showApproved = isApproved
+    ? isPartlyApproved(booking)
+    : booking.status !== 'confirmed' && booking.status !== 'cancelled';
   const facts = [
     `Received ${dateTimeLabel(booking.created_at)}`,
     showApproved &&
@@ -200,9 +203,11 @@ function Matches({
   const isTeam = booking.coverage === 'whole_team';
   const isPending = booking.status === 'pending_review';
   const hasConflict = booking.flags.some(({ kind }) => kind === 'conflict');
-  // With nothing left out, every match of an approved request has the same status (Figma 09).
+  // With nothing left out, every match has the status of the request (Figma 09, 11 and 22d).
+  // A cancelled match says so in its own row (22i).
   const showLastColumn =
-    booking.status !== 'approved' || isPartlyApproved(booking);
+    !['approved', 'confirmed', 'cancelled'].includes(booking.status) ||
+    isPartlyApproved(booking);
   const lastColumn = !isPending
     ? 'Status'
     : isTeam || hasConflict
@@ -210,10 +215,10 @@ function Matches({
       : 'Same match';
   const columns: [string, number?][] = [
     ['Match', 58],
-    ['Date'],
-    ['Kickoff'],
-    ['Field'],
-    ['Opponent'],
+    // Even, as in Figma 11. Team Coverage has more columns to share the room.
+    ...['Date', 'Kickoff', 'Field', 'Opponent'].map(
+      (label): [string, number?] => (isTeam ? [label] : [label, 112]),
+    ),
     ...(isTeam
       ? ([['Format'], ['Publication'], ['Total']] as [string][])
       : ([
@@ -233,12 +238,24 @@ function Matches({
             const conflict = found?.some(({ kind }) => kind === 'conflict');
             const rowClass = cn(
               conflict && 'bg-danger-bg',
-              (booking.status === 'unavailable' || match.unavailable) &&
+              (booking.status === 'unavailable' ||
+                match.unavailable ||
+                match.cancelled) &&
                 'text-muted',
             );
             return (
               <Fragment key={match.id}>
-                <tr className={cn('border-t border-line', rowClass)}>
+                <tr
+                  className={cn(
+                    'border-t border-line',
+                    rowClass,
+                    // Not its Status pill.
+                    match.cancelled &&
+                      (showLastColumn
+                        ? '*:not-last:line-through'
+                        : '*:line-through'),
+                  )}
+                >
                   <Cell label="Match">{match.match_number}</Cell>
                   <Cell label="Date">{match.day_label}</Cell>
                   <Cell label="Kickoff">{match.time_label}</Cell>
@@ -268,7 +285,11 @@ function Matches({
                       {!isPending ? (
                         <StatusPill
                           status={
-                            match.unavailable ? 'unavailable' : booking.status
+                            match.cancelled
+                              ? 'cancelled'
+                              : match.unavailable
+                                ? 'unavailable'
+                                : booking.status
                           }
                         />
                       ) : booking.flags.length === 0 ? (
@@ -285,15 +306,18 @@ function Matches({
                   )}
                 </tr>
                 {match.note && (
-                  <tr className={cn('max-md:pt-0!', rowClass)}>
-                    <td
-                      colSpan={columns.length}
-                      className="px-3.5 pb-3 max-md:col-span-2"
-                    >
-                      <strong className="font-semibold">Customer note:</strong>{' '}
-                      {match.note}
-                    </td>
-                  </tr>
+                  <SubRow columns={columns.length} className={rowClass}>
+                    <strong className="font-semibold">Customer note:</strong>{' '}
+                    {match.note}
+                  </SubRow>
+                )}
+                {match.cancelled && (
+                  <SubRow columns={columns.length}>
+                    <strong className="font-semibold">
+                      {`Match ${match.match_number} cancelled`}
+                    </strong>
+                    {cancelledText(booking, match.cancelled)}
+                  </SubRow>
                 )}
               </Fragment>
             );
@@ -302,6 +326,50 @@ function Matches({
       </Table>
     </Card>
   );
+}
+
+/** The grey line under a match: the customer's note, or why it was cancelled. */
+function SubRow({
+  columns,
+  className,
+  children,
+}: {
+  columns: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <tr className={cn('max-md:pt-0!', className, 'bg-canvas')}>
+      <td
+        colSpan={columns}
+        className="h-[41px] px-3.5 py-2 text-xs leading-4 max-md:col-span-2"
+      >
+        {children}
+      </td>
+    </tr>
+  );
+}
+
+/** " · Weather · $50 refunded on Thu, Oct 15 · 10:30 AM. Matches 1 and 3 stay booked." */
+function cancelledText(
+  booking: BookingDetail,
+  cancelled: NonNullable<BookingMatch['cancelled']>,
+) {
+  const when = dateTimeLabel(cancelled.cancelled_at);
+  const refunded = cancelled.refunded_cents ?? 0;
+  const refund =
+    refunded > 0
+      ? `${money(refunded)} refunded on ${when}`
+      : cancelled.paid_cents > 0
+        ? `No refund · ${when}`
+        : when;
+  const note = cancelled.note ? `: ${cancelled.note}` : '';
+  const booked = booking.matches.filter(isBooked);
+  const stay =
+    booking.status === 'cancelled' || booked.length === 0
+      ? ''
+      : ` ${matchNames(booked)} ${booked.length === 1 ? 'stays' : 'stay'} booked.`;
+  return ` · ${cancelled.reason_label}${note} · ${refund}.${stay}`;
 }
 
 /** "$200", or "$175 × 2" for two players. */
@@ -426,10 +494,13 @@ function Players({ booking }: { booking: BookingDetail }) {
 function Fact({
   label,
   strong = false,
+  struck = false,
   children,
 }: {
   label: string;
   strong?: boolean;
+  /** A cancelled match: struck through and grey (Figma 22i). */
+  struck?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -439,6 +510,7 @@ function Fact({
         strong
           ? 'text-sm leading-[17px] font-semibold'
           : 'text-[13px] leading-4',
+        struck && 'line-through',
       )}
     >
       <dt className={cn(!strong && 'text-muted')}>{label}</dt>
@@ -446,6 +518,7 @@ function Fact({
         className={cn(
           'min-w-0 text-right break-words',
           !strong && 'font-medium',
+          struck && 'text-muted',
         )}
       >
         {children ?? '—'}
@@ -467,14 +540,28 @@ function Customer({ booking }: { booking: BookingDetail }) {
   );
 }
 
+/** Paid in full, then cancelled with all of it refunded (Figma 22d2). */
+const isAllRefunded = ({ status, pricing }: BookingDetail) =>
+  status === 'cancelled' &&
+  pricing.balance_paid_cents !== null &&
+  pricing.refunded_cents ===
+    (pricing.deposit_paid_cents ?? 0) + pricing.balance_paid_cents;
+
+/** Figma 09 and 11; 22d, 22d2 and 22i with refunds. */
 function Pricing({ booking }: { booking: BookingDetail }) {
-  const refunded = booking.cancellation?.refunded_cents ?? 0;
+  const { pricing } = booking;
   const deposit = `(${depositBreakdown(booking)})`;
+  // Each payment says it was refunded, so no Refunded line (Figma 22d2).
+  const refunded = isAllRefunded(booking) ? ' · refunded' : '';
   return (
     <Card title="Pricing">
       <dl className="flex flex-col gap-2">
-        {booking.pricing.lines.map((line) => (
-          <Fact key={`${line.label}-${line.kind}`} label={line.label}>
+        {pricing.lines.map((line) => (
+          <Fact
+            key={`${line.label}-${line.kind}`}
+            label={line.label}
+            struck={line.cancelled}
+          >
             <span
               className={cn(
                 booking.matches.some(
@@ -493,21 +580,41 @@ function Pricing({ booking }: { booking: BookingDetail }) {
             {money(booking.total_cents)}
           </Fact>
         </div>
-        <Fact
-          label={
-            booking.deposit_paid_at
-              ? `Deposit paid ${deposit}`
-              : `Deposit ${deposit}${booking.status === 'approved' ? ' · due' : ''}`
-          }
-        >
-          {money(booking.deposit_cents)}
-        </Fact>
-        <Fact
-          label={booking.balance_paid_at ? 'Balance paid' : 'Remaining balance'}
-        >
-          {money(booking.balance_cents)}
-        </Fact>
-        {refunded > 0 && <Fact label="Refunded">{`−${money(refunded)}`}</Fact>}
+        {pricing.deposit_paid_cents !== null ? (
+          <Fact label={`Deposit paid ${deposit}${refunded}`}>
+            {money(pricing.deposit_paid_cents)}
+          </Fact>
+        ) : (
+          <Fact
+            label={`Deposit ${deposit}${booking.status === 'approved' ? ' · due' : ''}`}
+          >
+            {money(booking.deposit_cents)}
+          </Fact>
+        )}
+        {!refunded &&
+          booking.refunds.map((refund) => (
+            <Fact key={refund.id} label={refund.label}>
+              {`−${money(refund.amount_cents)}`}
+            </Fact>
+          ))}
+        {pricing.balance_paid_cents !== null ? (
+          <Fact label={`Balance paid${refunded}`}>
+            {money(pricing.balance_paid_cents)}
+          </Fact>
+        ) : (
+          // Nothing more is collected once cancelled (Figma 22d).
+          booking.status !== 'cancelled' && (
+            <Fact
+              label={
+                pricing.deposit_paid_cents !== null
+                  ? 'Balance due'
+                  : 'Remaining balance'
+              }
+            >
+              {money(booking.balance_cents)}
+            </Fact>
+          )
+        )}
       </dl>
       <PricingNote booking={booking} />
     </Card>
@@ -516,8 +623,25 @@ function Pricing({ booking }: { booking: BookingDetail }) {
 
 function PricingNote({ booking }: { booking: BookingDetail }) {
   const pricing = useQuery(pricingQueries.published()).data;
+  const cancelled = booking.matches.filter((match) => match.cancelled);
   let text = '';
-  if (booking.status === 'approved') {
+  if (booking.status === 'cancelled') {
+    text = isAllRefunded(booking)
+      ? 'Booking cancelled and fully refunded. Nothing left to collect.'
+      : 'Booking cancelled. Nothing left to collect.';
+  } else if (cancelled.length > 0) {
+    // Figma 22i
+    const refunded = cancelled.reduce(
+      (sum, match) => sum + (match.cancelled?.refunded_cents ?? 0),
+      0,
+    );
+    const booked = booking.matches.filter(isBooked).length;
+    text = `${matchNames(cancelled)} cancelled${refunded > 0 ? ` and ${money(refunded)} refunded` : ''}. New total ${money(booking.total_cents)} for ${count(booked, 'match', 'matches')}.`;
+  } else if (booking.status === 'confirmed' && !booking.balance_paid_at) {
+    // Figma 11
+    text =
+      'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
+  } else if (booking.status === 'approved') {
     text = isPartlyApproved(booking)
       ? 'The balance is collected after the review version and revisions.'
       : 'Use Confirm deposit only if Stripe received the payment but this booking didn’t update.';
@@ -572,7 +696,7 @@ function InternalNotes({ booking }: { booking: BookingDetail }) {
       {booking.internal_notes.length > 0 && (
         <ul className="mb-4 flex flex-col gap-3">
           {booking.internal_notes.map((note) => (
-            <li key={note.id}>
+            <li key={note.id} className="rounded-lg bg-canvas px-2.5 py-2">
               <p className="text-[13px] leading-[1.4] break-words whitespace-pre-line">
                 {note.body}
               </p>

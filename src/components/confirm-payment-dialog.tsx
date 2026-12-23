@@ -33,8 +33,6 @@ type Outside = Extract<ReceivedPayment, { source: 'outside_stripe' }>;
 const texts = {
   deposit: {
     title: 'Confirm deposit',
-    description:
-      'Use this when Stripe received the payment but this booking didn’t update, or when the customer paid outside Stripe.',
     confirm: 'Confirm booking',
     due: 'Deposit due',
     noun: 'deposit',
@@ -42,8 +40,6 @@ const texts = {
   },
   balance: {
     title: 'Confirm balance payment',
-    description:
-      'Use this when Stripe received the balance but this booking didn’t update, or when the customer paid outside Stripe.',
     confirm: 'Confirm payment',
     due: 'Balance due',
     noun: 'balance',
@@ -53,7 +49,7 @@ const texts = {
 type Texts = (typeof texts)[PaymentKind];
 
 const sources: { value: ReceivedPayment['source']; label: string }[] = [
-  { value: 'stripe', label: 'Paid Stripe' },
+  { value: 'stripe', label: 'Paid via Stripe' },
   { value: 'outside_stripe', label: 'Paid outside Stripe' },
 ];
 const methods: { value: Outside['method']; label: string }[] = [
@@ -83,7 +79,6 @@ export function ConfirmPaymentDialog({
   return (
     <Dialog
       title={text.title}
-      description={text.description}
       confirmLabel={text.confirm}
       disabled
       loading={false}
@@ -150,8 +145,9 @@ function ConfirmPayment({
 
   return (
     <Dialog
-      title={text.title}
-      description={text.description}
+      // "Confirm balance payment · R-1036" (Figma 20c)
+      title={`${text.title} · ${booking.request_number}`}
+      description={`Stripe normally confirms this by itself. Use this only if ${booking.request_number} still shows “${text.noun} due” after the customer paid.`}
       confirmLabel={source === 'stripe' ? text.confirm : 'Record payment'}
       disabled={!body}
       loading={loading}
@@ -162,15 +158,15 @@ function ConfirmPayment({
       <fieldset disabled={loading} className="contents">
         <fieldset
           aria-label="How was it paid?"
-          className="mt-[18px] grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1"
+          className="mt-[18px] grid grid-cols-2 gap-1 rounded-full bg-canvas p-1"
         >
           {sources.map(({ value, label }) => (
             <label
               key={value}
               className={cn(
-                'flex h-9 cursor-pointer items-center justify-center rounded-md px-2 text-center text-[13px] leading-4 has-focus-visible:outline-2 has-focus-visible:outline-ink',
+                'flex h-9 cursor-pointer items-center justify-center rounded-full px-2 text-center text-[13px] leading-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink',
                 value === source
-                  ? 'bg-white font-semibold shadow-xs'
+                  ? 'bg-ink font-semibold text-white'
                   : 'font-medium text-body',
               )}
             >
@@ -293,7 +289,7 @@ function StripeLookup({
             type="submit"
             disabled={checking}
             aria-busy={checking || undefined}
-            className={cn(compactButtonClass.outline, 'h-10 w-[136px]')}
+            className={cn(compactButtonClass.dark, 'h-10 w-[136px]')}
           >
             Check in Stripe
           </button>

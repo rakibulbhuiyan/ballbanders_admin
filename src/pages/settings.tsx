@@ -7,18 +7,17 @@ import arrowIcon from '@/assets/admin/icon-arrow-up-right.svg';
 import { PageHeading } from '@/components/app-shell';
 import { compactButtonClass } from '@/components/button';
 import { ChangePasswordDialog } from '@/components/change-password-dialog';
-import { NotificationEmailDialog } from '@/components/notification-email-dialog';
+import { NotificationEmailField } from '@/components/notification-email-field';
 import { Pill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
 
-/** Figma 23a. "Change password" opens 23b; the notification email's Change has no Figma screen. */
+/** Figma 23a v2. "Change password" opens 23b; the booking notification email is edited in place. */
 export function SettingsPage() {
   const settings = useQuery({
     queryKey: ['settings'],
     queryFn: () => unwrap(api.GET('/admin/settings')),
   });
   const [changingPassword, setChangingPassword] = useState(false);
-  const [changingEmail, setChangingEmail] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -26,10 +25,7 @@ export function SettingsPage() {
         Your admin account and payment setup.
       </PageHeading>
       {settings.data ? (
-        <SettingsCards
-          {...settings.data}
-          onChangeEmail={() => setChangingEmail(true)}
-        />
+        <SettingsCards {...settings.data} />
       ) : (
         <div className="rounded-2xl bg-white">
           <QueryMessage query={settings} empty="" />
@@ -57,12 +53,6 @@ export function SettingsPage() {
           onClose={() => setChangingPassword(false)}
         />
       )}
-      {changingEmail && settings.data && (
-        <NotificationEmailDialog
-          current={settings.data.admin_account.notification_email}
-          onClose={() => setChangingEmail(false)}
-        />
-      )}
     </div>
   );
 }
@@ -70,11 +60,7 @@ export function SettingsPage() {
 type Settings =
   paths['/admin/settings']['get']['responses'][200]['content']['application/json'];
 
-function SettingsCards({
-  admin_account: account,
-  payments,
-  onChangeEmail,
-}: Settings & { onChangeEmail: () => void }) {
+function SettingsCards({ admin_account: account, payments }: Settings) {
   return (
     <>
       <Card
@@ -82,24 +68,17 @@ function SettingsCards({
         description="Who signs in and where booking emails go"
       >
         <Row label="Name">{account.name}</Row>
-        <Row label="Email" description="Used to sign in">
+        <Row label="Sign-in email" description="Used to sign in">
           {account.email}
         </Row>
         <Row
-          label="Notification email"
-          description="Booking notifications go here"
+          label="Booking notification email"
+          description="New requests and payment alerts go here. Can differ from the sign-in email."
         >
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {account.notification_email}
-            <button
-              type="button"
-              onClick={onChangeEmail}
-              aria-label="Change notification email"
-              className={compactButtonClass.soft}
-            >
-              Change
-            </button>
-          </span>
+          <NotificationEmailField
+            current={account.notification_email}
+            label="Booking notification email"
+          />
         </Row>
       </Card>
       <Card

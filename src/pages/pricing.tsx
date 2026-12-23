@@ -326,11 +326,13 @@ function ServiceCards() {
         description="Worked out per match, from the players booked in that match"
         columns={['Players in the same match', 'Price per player', 'Example']}
       >
+        {/* Read only: it is the Player Highlights price (Figma 21 v3c). */}
         <RateRow
           path={PLAYER_HIGHLIGHTS}
           players={1}
           name="1 player"
-          about="Same as Player Highlights · change both"
+          about="Synced with Player Highlights"
+          readOnly
         />
         <RateRow
           path="group_rates.two_players_cents"
@@ -596,11 +598,14 @@ function RateRow({
   players,
   name,
   about,
+  readOnly = false,
 }: {
   path: string;
   players: number;
   name: string;
   about?: string;
+  /** Shows a price that is changed elsewhere. */
+  readOnly?: boolean;
 }) {
   const hint = useHint(path);
   const rate = parseMoney(String(useForm().valueOf(path)));
@@ -610,7 +615,12 @@ function RateRow({
         <RowName name={name} about={about} />
       </td>
       <Cell label="Price per player">
-        <ValueInput path={path} label={`${name} rate`} describedBy={hint?.id} />
+        <ValueInput
+          path={path}
+          label={`${name} rate`}
+          describedBy={readOnly ? undefined : hint?.id}
+          readOnly={readOnly}
+        />
       </Cell>
       <Cell label="Example">
         {hint ? (
@@ -671,6 +681,7 @@ function ValueInput({
   prefix = path.endsWith('_cents') ? '$' : undefined,
   unit,
   describedBy,
+  readOnly = false,
   className = 'w-[140px]',
 }: {
   path: string;
@@ -681,6 +692,8 @@ function ValueInput({
   unit?: string;
   /** The line that says what is wrong. */
   describedBy?: string;
+  /** Grey, and cannot be typed in: the value is changed in another field. */
+  readOnly?: boolean;
   className?: string;
 }) {
   const { valueOf, isEdited, change } = useForm();
@@ -689,11 +702,13 @@ function ValueInput({
     <div
       className={cn(
         'flex h-9 shrink-0 items-center rounded-lg border text-sm leading-[18px] font-semibold focus-within:border-ink',
-        describedBy
-          ? 'border-danger/50 bg-danger-bg'
-          : isEdited(path)
-            ? 'border-green/60 bg-green-bg'
-            : 'border-line bg-white',
+        readOnly
+          ? 'border-line bg-canvas font-medium text-muted'
+          : describedBy
+            ? 'border-danger/50 bg-danger-bg'
+            : isEdited(path)
+              ? 'border-green/60 bg-green-bg'
+              : 'border-line bg-white',
         className,
       )}
     >
@@ -708,6 +723,7 @@ function ValueInput({
         aria-describedby={describedBy}
         inputMode={isMoney ? 'decimal' : 'numeric'}
         autoComplete="off"
+        readOnly={readOnly}
         maxLength={10}
         value={String(valueOf(path))}
         onChange={({ target }) =>

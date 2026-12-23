@@ -22,6 +22,9 @@ const match = (n: number, more: object = {}) => ({
   add_on_cents: 0,
   note: null,
   unavailable: null,
+  cancelled: null,
+  can_cancel: false,
+  refundable_cents: 0,
   ...more,
 });
 /** R-1050 of Figma 05: two matches, the first one clashes. */
@@ -50,6 +53,7 @@ const request = {
   approved_at: null,
   unavailability: null,
   cancellation: null,
+  refundable_cents: 0,
   flags: [{ kind: 'conflict', request_id: 'x', request_number: 'R-1046' }],
   actions: ['view', 'approve', 'mark_unavailable', 'edit', 'cancel'],
   matches: [
@@ -67,9 +71,14 @@ const request = {
       },
     ],
     deposit_breakdown: '2 matches × $150',
+    deposit_paid_cents: null,
+    balance_paid_cents: null,
+    refunded_cents: 0,
   },
   internal_notes: [] as object[],
   payment_links: [] as object[],
+  payments: [] as object[],
+  refunds: [] as object[],
 };
 
 const overlap = (kind: string, number: string, id: string) => ({
@@ -365,6 +374,9 @@ it('shows the match left out of an approval (05b)', async () => {
         },
       ],
       deposit_breakdown: '1 match × $150',
+      deposit_paid_cents: null,
+      balance_paid_cents: null,
+      refunded_cents: 0,
     },
     deposit_link: {
       url,
@@ -465,7 +477,7 @@ async function openConfirm() {
   const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
   await user.click(screen.getByRole('menuitem', { name: 'Confirm deposit' }));
   const dialog = within(
-    await screen.findByRole('dialog', { name: 'Confirm deposit' }),
+    await screen.findByRole('dialog', { name: 'Confirm deposit · R-1050' }),
   );
   return { user, items, dialog };
 }

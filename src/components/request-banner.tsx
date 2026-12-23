@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  isBooked,
   isPartlyApproved,
   type BookingDetail,
   type BookingMatch,
@@ -10,20 +11,22 @@ import {
 import { pricingQueries } from '@/api/pricing';
 import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
 import alertRedIcon from '@/assets/admin/icon-alert-red.svg';
+import checkIcon from '@/assets/admin/icon-check-circle-green.svg';
 import usersIcon from '@/assets/admin/icon-users-blue.svg';
 import { cn } from '@/lib/cn';
 import {
   count,
   dateTimeLabel,
   listLabel,
+  matchesLabel,
   matchNames,
   money,
   timeLeft,
 } from '@/lib/format';
 
 /**
- * What needs attention on a request: conflicts and same matches, the link that is out, or why
- * it was declined.
+ * What needs attention on a request: conflicts and same matches, the link that is out, the
+ * balance still due, or why it was declined or cancelled.
  */
 export function RequestBanners({
   booking,
@@ -35,6 +38,12 @@ export function RequestBanners({
 }) {
   if (booking.status === 'approved')
     return <ApprovedBanner booking={booking} />;
+  if (booking.status === 'confirmed' && !booking.balance_paid_at)
+    return <DepositReceivedBanner booking={booking} />;
+  if (booking.cancellation)
+    return (
+      <CancelledBanner booking={booking} cancellation={booking.cancellation} />
+    );
   if (booking.unavailability)
     return (
       <Banner
@@ -282,13 +291,84 @@ function ApprovedBanner({ booking }: { booking: BookingDetail }) {
   );
 }
 
+/** Figma 11 and 22i: confirmed, and the balance is still due. */
+function DepositReceivedBanner({ booking }: { booking: BookingDetail }) {
+  const payment = booking.payments.find(
+    ({ kind, needs_refund }) => kind === 'deposit' && !needs_refund,
+  );
+  const byStripe = !payment || payment.source === 'stripe';
+  const by = byStripe ? 'Stripe' : (payment.recorded_by_name ?? 'an admin');
+  const amount = money(
+    payment?.amount_cents ??
+      booking.pricing.deposit_paid_cents ??
+      booking.deposit_cents,
+  );
+  const paidAt = payment?.paid_at ?? booking.deposit_paid_at;
+  const recorded = byStripe
+    ? `Stripe recorded the ${amount} deposit`
+    : payment.source === 'stripe_check'
+      ? `${by} found the ${amount} deposit in Stripe`
+      : `${by} recorded the ${amount} deposit (${payment.label})`;
+  return (
+    <Banner
+      tone="green"
+      icon={checkIcon}
+      title={`Deposit received · confirmed by ${by}`}
+    >
+      {`${recorded}${paidAt ? ` on ${dateTimeLabel(paidAt)}` : ''}. `}
+      {`The ${money(booking.balance_cents)} balance is still due.`}
+    </Banner>
+  );
+}
+
+/** Figma 22d, 22d1 with the deposit link turned off, and 22d2 when paid in full. */
+function CancelledBanner({
+  booking,
+  cancellation,
+}: {
+  booking: BookingDetail;
+  cancellation: NonNullable<BookingDetail['cancellation']>;
+}) {
+  // The matches still booked when it was cancelled.
+  const freed = booking.matches.filter(isBooked);
+  const free =
+    freed.length > 0 &&
+    `${matchesLabel(freed)} ${freed.length === 1 ? 'is' : 'are'} free again`;
+  const { deposit_paid_cents: deposit, balance_paid_cents: balance } =
+    booking.pricing;
+  const refunded = cancellation.refunded_cents ?? 0;
+  const note = cancellation.note ? `: ${cancellation.note}` : '';
+  let rest = free ? `${free} for other bookings.` : '';
+  if (balance !== null && refunded > 0) {
+    const split =
+      deposit !== null && refunded === deposit + balance
+        ? ` (${money(deposit)} deposit + ${money(balance)} balance)`
+        : '';
+    rest = `${money(refunded)} refunded in Stripe${split}.${free ? ` ${free}.` : ''}`;
+  } else if (booking.approved_at && !booking.deposit_paid_at) {
+    rest = `The deposit link is turned off${free ? ` and ${free} for other bookings` : ''}.`;
+  }
+  return (
+    <Banner tone="red" icon={alertRedIcon} title={cancellation.title}>
+      {`${dateTimeLabel(cancellation.cancelled_at)} · ${cancellation.reason_label}${note}.`}
+      {rest && ` ${rest}`}
+    </Banner>
+  );
+}
+
+const toneClass = {
+  red: ['bg-danger-bg', 'text-danger'],
+  blue: ['bg-blue-bg', 'text-blue'],
+  green: ['bg-green-bg', 'text-green'],
+};
+
 export function Banner({
   tone,
   icon,
   title,
   children,
 }: {
-  tone: 'red' | 'blue';
+  tone: keyof typeof toneClass;
   icon: string;
   title: string;
   children: ReactNode;
@@ -296,17 +376,14 @@ export function Banner({
   return (
     <section
       aria-label={title}
-      className={cn(
-        'flex gap-3 rounded-2xl px-4 py-3.5',
-        tone === 'red' ? 'bg-danger-bg' : 'bg-blue-bg',
-      )}
+      className={cn('flex gap-3 rounded-2xl px-4 py-3.5', toneClass[tone][0])}
     >
       <img src={icon} alt="" width={20} height={20} className="self-start" />
       <div className="min-w-0 flex-1">
         <p
           className={cn(
             'text-sm leading-[18px] font-semibold',
-            tone === 'red' ? 'text-danger' : 'text-blue',
+            toneClass[tone][1],
           )}
         >
           {title}

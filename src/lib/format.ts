@@ -134,3 +134,13 @@ export function greeting(now = new Date()) {
 /** "Match 1" or "Matches 2 and 3" */
 export const matchNames = (matches: { match_number: number }[]) =>
   `${matches.length === 1 ? 'Match' : 'Matches'} ${listLabel(matches.map((m) => m.match_number))}`;
+
+/** "Matches 1–3" for a run, else "Matches 1 and 3", or "Match 2". */
+export function matchesLabel(matches: { match_number: number }[]) {
+  const numbers = matches.map((match) => match.match_number);
+  if (numbers.length === 1) return `Match ${numbers[0]}`;
+  const inARow = numbers.every(
+    (n, index) => index === 0 || n === numbers[index - 1]! + 1,
+  );
+  return `Matches ${inARow ? `${numbers[0]}–${numbers.at(-1)}` : listLabel(numbers)}`;
+}
