@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   bookingActions,
+  bookingQueries,
   bookingsKey,
+  cancelBooking,
+  cancelMatch,
   confirmBalance,
   confirmDeposit,
   markUnavailable,
@@ -15,6 +18,10 @@ import {
 import { ApiError, errorMessage } from '@/api/errors';
 import { ApproveDialog } from '@/components/approve-dialog';
 import { compactButtonClass } from '@/components/button';
+import {
+  CancelBookingDialog,
+  CancelMatchDialog,
+} from '@/components/cancel-dialog';
 import { ConfirmPaymentDialog } from '@/components/confirm-payment-dialog';
 import { SendBalanceLinkDialog } from '@/components/send-balance-link-dialog';
 import { useToast } from '@/components/toast';
@@ -38,7 +45,6 @@ export const actionLabels: Record<BookingAction, string> = {
 const actionPaths: Partial<Record<BookingAction, string>> = {
   view: '',
   edit: '/edit',
-  cancel: '/cancel',
 };
 
 export function actionPath(id: string, action: BookingAction) {
@@ -57,7 +63,13 @@ export type ActionBooking = Pick<
   };
 
 type Dialogs =
-  'approve' | 'unavailable' | 'deposit' | 'balance' | 'send_balance';
+  | 'approve'
+  | 'unavailable'
+  | 'deposit'
+  | 'balance'
+  | 'send_balance'
+  | 'cancel'
+  | 'cancel_match';
 
 /** The actions that always open a pop-up first. */
 const paymentDialogs: Partial<Record<BookingAction, Dialogs>> = {
@@ -72,14 +84,26 @@ export function useBookingAction(booking: ActionBooking) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<Dialogs | null>(null);
+  // The match of Cancel match.
+  const [matchId, setMatchId] = useState<string | null>(null);
+  // The cancel pop-ups need the amounts paid: the request page has them already.
+  const detail = useQuery({
+    ...bookingQueries.detail(id),
+    enabled: open === 'cancel' || open === 'cancel_match',
+  }).data;
   const hasConflict = (booking.flags ?? []).some(
     ({ kind }) => kind === 'conflict',
   );
 
   // A refused payment or a Stripe that did not answer can be tried again, so the pop-up stays
   // open and shows why. Not on a 404 or 409: then someone else, or Stripe, has changed the request.
+  // A cancel refused for a field (a refund above what was paid) stays open too.
   const staysOpen = (error: Error | null) =>
-    (open === 'deposit' || open === 'balance' || open === 'send_balance') &&
+    (open === 'deposit' ||
+      open === 'balance' ||
+      open === 'send_balance' ||
+      open === 'cancel' ||
+      open === 'cancel_match') &&
     error !== null &&
     !(error instanceof ApiError && [404, 409].includes(error.status));
 
@@ -115,6 +139,9 @@ export function useBookingAction(booking: ActionBooking) {
     else if (opens) {
       mutation.reset();
       setOpen(opens);
+    } else if (action === 'cancel') {
+      mutation.reset();
+      setOpen('cancel');
     }
     // Approving a clash double-books the crew, so it is never one click.
     else if (action === 'approve' && hasConflict) setOpen('approve');
@@ -122,10 +149,24 @@ export function useBookingAction(booking: ActionBooking) {
       mutation.mutate(() => bookingActions[action as DirectAction](id));
   }
 
+  /**
+   * Figma 22h: the pop-up for one match of this request. Nothing opens it yet: the design has
+   * no Cancel match button.
+   */
+  function cancelOneMatch(forMatch: string) {
+    mutation.reset();
+    setMatchId(forMatch);
+    setOpen('cancel_match');
+  }
+
   const shared = {
     loading: mutation.isPending,
     onClose: () => setOpen(null),
   };
+  const match =
+    open === 'cancel_match'
+      ? detail?.matches.find((m) => m.id === matchId)
+      : undefined;
   const dialog =
     open === 'approve' ? (
       <ApproveDialog
@@ -161,6 +202,25 @@ export function useBookingAction(booking: ActionBooking) {
           )
         }
       />
+    ) : open === 'cancel' && detail ? (
+      <CancelBookingDialog
+        {...shared}
+        booking={detail}
+        error={mutation.error}
+        onEdit={mutation.reset}
+        onConfirm={(body) => mutation.mutate(() => cancelBooking(id, body))}
+      />
+    ) : open === 'cancel_match' && detail && match ? (
+      <CancelMatchDialog
+        {...shared}
+        booking={detail}
+        match={match}
+        error={mutation.error}
+        onEdit={mutation.reset}
+        onConfirm={(body) =>
+          mutation.mutate(() => cancelMatch(id, match.id, body))
+        }
+      />
     ) : open === 'send_balance' ? (
       <SendBalanceLinkDialog
         {...shared}
@@ -173,7 +233,7 @@ export function useBookingAction(booking: ActionBooking) {
       />
     ) : null;
 
-  return { run, isPending: mutation.isPending, dialog };
+  return { run, cancelOneMatch, isPending: mutation.isPending, dialog };
 }
 
 /** The lime button beside the title of the request page. */

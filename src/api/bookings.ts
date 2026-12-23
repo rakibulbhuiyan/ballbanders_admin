@@ -16,6 +16,11 @@ type Ok<Path extends keyof paths> = paths[Path] extends {
 export type BookingRow = Ok<'/admin/booking-requests'>['results'][number];
 export type BookingDetail = Ok<'/admin/booking-requests/{id}'>;
 export type BookingMatch = BookingDetail['matches'][number];
+/** Every refund recorded on a request, for the booking or one match (Figma 22d, 22i). */
+export type BookingRefund = BookingDetail['refunds'][number];
+/** Not left out of the approval and not cancelled: still booked. */
+export const isBooked = (match: BookingMatch) =>
+  match.unavailable === null && match.cancelled === null;
 /** Approved without some of its matches (Figma 05b). */
 export const isPartlyApproved = (booking: BookingDetail) =>
   booking.matches.some((match) => match.unavailable !== null);
@@ -239,6 +244,27 @@ export const bookingActions = {
     ),
 };
 export type DirectAction = keyof typeof bookingActions;
+
+/** The Cancel booking and Cancel match pop-ups send the same fields (Figma 22c, 22h). */
+export type CancelBody =
+  paths['/admin/booking-requests/{id}/cancel']['post']['requestBody']['content']['application/json'];
+export type CancelReason = CancelBody['reason'];
+export type RefundChoice = NonNullable<CancelBody['refund']>;
+
+/** Records the refund sent in Stripe, turns off the links and frees the matches. */
+export const cancelBooking = (id: string, body: CancelBody) =>
+  unwrap(
+    api.POST('/admin/booking-requests/{id}/cancel', { ...byId(id), body }),
+  );
+
+/** One match: the others stay booked with their payments. */
+export const cancelMatch = (id: string, matchId: string, body: CancelBody) =>
+  unwrap(
+    api.POST('/admin/booking-requests/{id}/matches/{matchId}/cancel', {
+      params: { path: { id, matchId } },
+      body,
+    }),
+  );
 
 /** The customer gets the reason and the note by email. */
 export const markUnavailable = (id: string, body: Unavailability) =>

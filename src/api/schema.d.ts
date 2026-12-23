@@ -512,9 +512,29 @@ export interface paths {
         put?: never;
         /**
          * Cancel booking
-         * @description Section 14. Pending review, approved or confirmed → cancelled, at any stage before delivery. Send the refund in Stripe first: this only records it, with the reason. Turns off every live payment link, frees the matches for other bookings and emails the customer. Cannot be undone. The message is the toast: "R-1036 cancelled · refund recorded".
+         * @description Section 14. Pending review, approved or confirmed → cancelled, at any stage before delivery. Send the refund in Stripe first: this only records it, with the reason, as a row of `refunds`. refund=partial records a custom amount (refund_cents, at most refundable_cents). Turns off every live payment link, frees the matches for other bookings and emails the customer. Cannot be undone. The message is the toast: "R-1036 cancelled · refund recorded".
          */
         post: operations["CancelController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/booking-requests/{id}/matches/{matchId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel match
+         * @description Section 14, screens 22h and 22i. One match of a pending, approved or confirmed request; the others stay booked with their payments. Open it from a match whose can_cancel is true. The match's price comes off the total and its share off the deposit, so the balance is what the other matches still owe. Refund: none, full (the match's refundable_cents: its deposit share, or its price once the balance is paid) or partial (refund_cents). Send it in Stripe first: this records it in `refunds` and the activity log. An approved request gets a new deposit link for the lower deposit, in the email; a confirmed one has its balance link turned off, to send again. Emails the customer. Toast: "Match 2 cancelled · $50 refund recorded".
+         */
+        post: operations["CancelController_cancelMatch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1147,7 +1167,7 @@ export interface paths {
         get?: never;
         /**
          * Change notification email
-         * @description Where this admin's booking notification emails go (new requests, payments, cancellations). Saved at once: every alert from then on goes to the new address. The sign-in email does not change. Send the sign-in email to put it back.
+         * @description Where this admin's new booking emails go (who booked and when), besides the sign-in email. Every alert email, payments and cancellations included, still goes to the sign-in email. Saved at once. The sign-in email does not change. Send the sign-in email to put it back.
          */
         put: operations["SettingsController_setNotificationEmail"];
         post?: never;
@@ -1171,6 +1191,146 @@ export interface paths {
          * @description Screens 23b, 23c (wrong current password) and 23d (Password updated toast). Every other session ends; this device stays signed in with the new token pair in the response, which replaces the stored one.
          */
         post: operations["SettingsController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leagues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leagues
+         * @description For the league filter above the events.
+         */
+        get: operations["WebsiteController_leagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description Events that have not ended, soonest first, whatever their booking status: show Coming soon and Closed ones as such. Only can_book events take requests.
+         */
+        get: operations["WebsiteController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One event
+         * @description For a booking page opened on one event.
+         */
+        get: operations["WebsiteController_event"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Services and prices
+         * @description The published prices: services, group rates, add-ons, deposits and the form's drop-downs. Only what is switched on for the website. A price published in the admin panel shows here at once.
+         */
+        get: operations["WebsiteController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Live price
+         * @description Saves nothing. Send the form after each change, as far as it is filled in: only service and one match (it may be empty) are needed. The same body as POST /v1/bookings.
+         */
+        post: operations["WebsiteController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a request
+         * @description Saved as Pending review, and nothing is charged: Ballbandars approves it, then emails a deposit link. The price is worked out here, never taken from the form. The customer is emailed "request received" with the status link, and Ballbandars gets a New request alert. Keep status_token or status_url: it is the only way back to the request.
+         */
+        post: operations["WebsiteController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status page
+         * @description Everything a status page shows, from Request received to Paid in full: the stage, matches, prices and the payment due now.
+         */
+        get: operations["WebsiteController_status"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2344,6 +2504,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -2366,10 +2547,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -2711,6 +2928,27 @@ export interface operations {
                                 /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                 conflicts_with: string[];
                             } | null;
+                            /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                            cancelled: {
+                                /** Format: date-time */
+                                cancelled_at: string;
+                                cancelled_by_name: string | null;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                /** @description Weather */
+                                reason_label: string;
+                                note: string | null;
+                                /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                paid_cents: number;
+                                /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                refunded_cents: number | null;
+                                /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                title: string;
+                            } | null;
+                            /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                            can_cancel: boolean;
+                            /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                            refundable_cents: number;
                         }[];
                         /** @description The Players table. Empty for whole_team. */
                         players: {
@@ -2733,10 +2971,46 @@ export interface operations {
                                 label: string;
                                 /** @description US cents: 80000 is $800.00. */
                                 amount_cents: number;
+                                /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                cancelled: boolean;
                             }[];
                             /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                             deposit_breakdown: string;
+                            /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                            deposit_paid_cents: number | null;
+                            /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                            balance_paid_cents: number | null;
+                            /** @description Every refund recorded so far, added up. 0 for none. */
+                            refunded_cents: number;
                         };
+                        /** @description Every refund recorded, for the booking or one match, oldest first. */
+                        refunds: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @description US cents: 80000 is $800.00. */
+                            amount_cents: number;
+                            /** @description What had been paid for what was cancelled. */
+                            refundable_cents: number;
+                            /**
+                             * @description full, or partial: a custom amount.
+                             * @enum {string}
+                             */
+                            kind: "full" | "partial";
+                            /**
+                             * Format: uuid
+                             * @description null: the whole booking was cancelled.
+                             */
+                            match_id: string | null;
+                            match_number: number | null;
+                            /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                            label: string;
+                            /** @enum {string} */
+                            reason: "customer_request" | "match_changed" | "weather" | "other";
+                            reason_label: string;
+                            recorded_by_name: string | null;
+                            /** Format: date-time */
+                            recorded_at: string;
+                        }[];
                         /** @description Oldest first. */
                         internal_notes: {
                             /** Format: uuid */
@@ -3093,6 +3367,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3115,10 +3410,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -3462,6 +3793,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3484,10 +3836,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -3912,6 +4300,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -3934,10 +4343,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -4269,6 +4714,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -4291,10 +4757,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -4614,6 +5116,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -4636,10 +5159,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -5092,6 +5651,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5114,10 +5694,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -5476,6 +6092,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5498,10 +6135,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -5831,6 +6504,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -5853,10 +6547,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -6217,6 +6947,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -6239,10 +6990,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -6393,10 +7180,12 @@ export interface operations {
             content: {
                 "application/json": {
                     /**
-                     * @description Required when the customer has paid (refundable_cents > 0); leave out otherwise. none: "No refund". full: "Refund full deposit" or "Refund full amount" — everything paid so far. Send the refund in Stripe first: this only records it.
+                     * @description Required when the customer has paid (refundable_cents > 0); leave out otherwise. none: "No refund". full: "Refund full deposit" or "Refund full amount", everything paid so far. partial: "Custom amount", in refund_cents. Send the refund in Stripe first: this only records it.
                      * @enum {string}
                      */
-                    refund?: "none" | "full";
+                    refund?: "none" | "full" | "partial";
+                    /** @description The custom amount, with refund=partial only: at most refundable_cents. Ignored otherwise. */
+                    refund_cents?: number;
                     /** @enum {string} */
                     reason: "customer_request" | "match_changed" | "weather" | "other";
                     /** @description Optional, but required when the reason is other. */
@@ -6605,6 +7394,27 @@ export interface operations {
                                     /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
                                     conflicts_with: string[];
                                 } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
                             }[];
                             /** @description The Players table. Empty for whole_team. */
                             players: {
@@ -6627,10 +7437,46 @@ export interface operations {
                                     label: string;
                                     /** @description US cents: 80000 is $800.00. */
                                     amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
                                 }[];
                                 /** @description "Deposit paid (3 × $50)": the text in the brackets. */
                                 deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
                             };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
                             /** @description Oldest first. */
                             internal_notes: {
                                 /** Format: uuid */
@@ -6693,7 +7539,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No reason, or Other without a note: details.fields.reason / details.fields.note. */
+            /** @description No reason; Other without a note; partial without refund_cents; or refund_cents above what was paid: details.fields.reason / note / refund_cents. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6751,7 +7597,461 @@ export interface operations {
                     };
                 };
             };
-            /** @description refund_required: the customer has paid, so choose a refund. nothing_to_refund: refund=full but nothing was paid. */
+            /** @description refund_required: the customer has paid, so choose a refund. nothing_to_refund: refund=full or partial but nothing was paid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    CancelController_cancelMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request id (not R-1053). */
+                id: string;
+                /** @description From matches[].id. */
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Required when the customer has paid (refundable_cents > 0); leave out otherwise. none: "No refund". full: "Refund this match's deposit", or its full price once the balance is paid: the match's refundable_cents. partial: "Custom amount", in refund_cents. Send the refund in Stripe first: this only records it.
+                     * @enum {string}
+                     */
+                    refund?: "none" | "full" | "partial";
+                    /** @description The custom amount, with refund=partial only: at most refundable_cents. Ignored otherwise. */
+                    refund_cents?: number;
+                    /** @enum {string} */
+                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                    /** @description Optional, but required when the reason is other. */
+                    note: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Show as the toast. */
+                        message: string;
+                        /** @description null when the action sends no email; false when the email failed. */
+                        email_sent: boolean | null;
+                        booking_request: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @description R-1053 */
+                            request_number: string;
+                            /** @enum {string} */
+                            status: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
+                            /** Format: date-time */
+                            created_at: string;
+                            customer_name: string;
+                            /** Format: email */
+                            customer_email: string;
+                            /** Format: uuid */
+                            event_id: string;
+                            event_name: string;
+                            services: ("team_coverage" | "player_highlights" | "raw_footage" | "instagram_carousel" | "instagram_publication")[];
+                            /** @description Team Coverage + Ballbandars Instagram Publication */
+                            service_label: string;
+                            /** @enum {string} */
+                            coverage: "whole_team" | "players";
+                            /** @description null for whole_team. */
+                            player_count: number | null;
+                            match_count: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            total_cents: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            deposit_cents: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            balance_cents: number;
+                            /** Format: date-time */
+                            deposit_paid_at: string | null;
+                            /** Format: date-time */
+                            balance_paid_at: string | null;
+                            /**
+                             * @description Where a confirmed booking is before its balance. review_done: "Review done". revisions_done: "Revisions done". null: not reviewed yet.
+                             * @enum {string|null}
+                             */
+                            review_stage: "review_done" | "revisions_done" | null;
+                            /** @description Review done · Revisions done · null */
+                            review_stage_label: string | null;
+                            /** @description The live link: not paid and not replaced. */
+                            deposit_link: {
+                                /**
+                                 * Format: uri
+                                 * @description What "Copy deposit link" copies.
+                                 */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                expires_at: string;
+                                is_expired: boolean;
+                                /**
+                                 * Format: date-time
+                                 * @description When it was last emailed; null if the email failed.
+                                 */
+                                sent_at: string | null;
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                method_label: string;
+                            } | null;
+                            /** @description The live link: not paid and not replaced. */
+                            balance_link: {
+                                /**
+                                 * Format: uri
+                                 * @description What "Copy deposit link" copies.
+                                 */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                expires_at: string;
+                                is_expired: boolean;
+                                /**
+                                 * Format: date-time
+                                 * @description When it was last emailed; null if the email failed.
+                                 */
+                                sent_at: string | null;
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                method_label: string;
+                            } | null;
+                            flags: {
+                                /**
+                                 * @description conflict: this request is pending and a match clashes with an approved, confirmed or delivered request, by PRD section 8 (busy 90 min + 30 min travel) ("Conflict with R-1045", red). same_match: another request covers the same match ("Same match as R-1047", blue).
+                                 * @enum {string}
+                                 */
+                                kind: "conflict" | "same_match";
+                                /** Format: uuid */
+                                request_id: string;
+                                request_number: string;
+                            }[];
+                            /** @description The ⋯ menu for this row, in order. Show exactly these. */
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            customer_phone: string | null;
+                            /** @enum {string|null} */
+                            customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
+                            /** @description "Parent / Guardian" */
+                            customer_relationship_label: string | null;
+                            event_time_zone: string;
+                            notes: string | null;
+                            /** Format: date-time */
+                            approved_at: string | null;
+                            /** Format: date-time */
+                            delivered_at: string | null;
+                            /** Format: date-time */
+                            unavailable_at: string | null;
+                            /** Format: date-time */
+                            expired_at: string | null;
+                            /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
+                            refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
+                            /** @description Set only when status is cancelled. */
+                            cancellation: {
+                                /** Format: date-time */
+                                cancelled_at: string;
+                                cancelled_by_name: string | null;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                /** @description Customer request */
+                                reason_label: string;
+                                note: string | null;
+                                /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                refunded_cents: number | null;
+                                /** @description The red banner: "Cancelled · $150 deposit refunded", "Cancelled · $900 refunded", "Cancelled · no refund" or "Cancelled · no payment taken". */
+                                title: string;
+                            } | null;
+                            matches: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description The Match column: 1, 2, 3. */
+                                match_number: number;
+                                team_name: string;
+                                age_group: string | null;
+                                opponent: string | null;
+                                field: string;
+                                /** Format: date-time */
+                                starts_at: string;
+                                /**
+                                 * Format: date
+                                 * @description In the event's time zone. Fills the Edit drawer.
+                                 */
+                                date: string;
+                                /** @description "09:00", in the event's time zone. Fills the Edit drawer. */
+                                kickoff: string;
+                                /** @description "Sat, Oct 17" */
+                                day_label: string;
+                                /** @description "9:00 AM" */
+                                time_label: string;
+                                /**
+                                 * @description Player services.
+                                 * @enum {string|null}
+                                 */
+                                video_format: "9:16" | "4:5" | "16:9" | null;
+                                /**
+                                 * @description Team Coverage.
+                                 * @enum {string|null}
+                                 */
+                                content_format: "highlight_reel" | "carousel" | null;
+                                /** @description The Format column: "9:16" or "Highlight reel". */
+                                format_label: string | null;
+                                /** @enum {string|null} */
+                                add_on: "instagram_carousel" | "instagram_publication" | null;
+                                /** @description null for whole_team. */
+                                player_count: number | null;
+                                /** @description Who is filmed in this match, from `players`. */
+                                player_ids: string[];
+                                /** @description The Rate column: per player, or for the match with Team Coverage. */
+                                rate_cents: number;
+                                /** @description US cents: 80000 is $800.00. */
+                                add_on_cents: number;
+                                /** @description The customer's note for this match. */
+                                note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
+                            }[];
+                            /** @description The Players table. Empty for whole_team. */
+                            players: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                club_team: string;
+                                league: string;
+                                age_group: string;
+                                jersey: string;
+                                position: string;
+                            }[];
+                            /** @description The Pricing card. Total, deposit and balance are the *_cents fields above. */
+                            pricing: {
+                                lines: {
+                                    match_number: number;
+                                    /** @enum {string} */
+                                    kind: "match" | "add_on";
+                                    /** @description "Match 1 · 2 players · 2 × $200" */
+                                    label: string;
+                                    /** @description US cents: 80000 is $800.00. */
+                                    amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
+                                }[];
+                                /** @description "Deposit paid (3 × $50)": the text in the brackets. */
+                                deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
+                            };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
+                            /** @description Oldest first. */
+                            internal_notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                created_by_name: string;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                            /** @description Every link sent, newest first. */
+                            payment_links: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "deposit" | "balance";
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** Format: uri */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** Format: date-time */
+                                expires_at: string;
+                                /** Format: date-time */
+                                sent_at: string | null;
+                                /** Format: date-time */
+                                paid_at: string | null;
+                                /** Format: date-time */
+                                revoked_at: string | null;
+                            }[];
+                            /** @description Every payment received, newest first. */
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "deposit" | "balance";
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                paid_at: string;
+                                /**
+                                 * @description stripe: confirmed by Stripe itself. stripe_check: an admin found it with Check in Stripe. outside_stripe: recorded by hand.
+                                 * @enum {string}
+                                 */
+                                source: "stripe" | "stripe_check" | "outside_stripe";
+                                /** @description "Paid in Stripe" · "Paid outside Stripe · Bank transfer" */
+                                label: string;
+                                /** @description The payment ID, invoice ID, or the admin's reference. */
+                                reference: string | null;
+                                /** @description true: the money came in too late (booking cancelled, expired or already paid) and confirmed nothing. Refund it in Stripe. */
+                                needs_refund: boolean;
+                                /** @description The admin who confirmed it; null for Stripe. */
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description No reason; Other without a note; partial without refund_cents; or refund_cents above what was paid: details.fields.reason / note / refund_cents. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Not allowed in the current status
+             *
+             *     invalid_booking_status: the request is not open. match_not_booked: the match is already cancelled or was left out of the approval. last_match: it is the only match left; use Cancel booking.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /** @description refund_required: the customer has paid for this match, so choose a refund. nothing_to_refund: refund=full or partial but nothing was paid for it. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7915,14 +9215,14 @@ export interface operations {
                         errors: {
                             /** @description group_rates.three_players_cents */
                             field: string;
-                            /** @description 3 players can't cost more than 2 players. */
+                            /** @description The price per player for 3 players must be lower than the price per player for 2 players. */
                             message: string;
                             /** @description Beside the field: "Max $199". */
                             hint: string;
                         }[];
                         /** @description 21c bar: "1 price needs fixing". */
                         error_summary: string | null;
-                        /** @description 21c bar: "3 players can't cost more than 2 players". */
+                        /** @description 21c bar, the first thing to fix: "The price per player for 3 players must be lower than the price per player for 2 players." */
                         error_detail: string | null;
                     };
                 };
@@ -9652,12 +10952,12 @@ export interface operations {
                             name: string;
                             /**
                              * Format: email
-                             * @description The sign-in email.
+                             * @description The sign-in email. Every alert email goes here.
                              */
                             email: string;
                             /**
                              * Format: email
-                             * @description Where booking notification emails go. The sign-in email until the admin changes it.
+                             * @description New booking emails (who booked and when) also go here. The sign-in email until the admin changes it.
                              */
                             notification_email: string;
                         };
@@ -9704,7 +11004,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Where booking notification emails go from now on. The sign-in email puts it back. */
+                    /** @description Where new booking emails go from now on, besides the sign-in email. The sign-in email puts it back. */
                     notification_email: string;
                 };
             };
@@ -9805,6 +11105,785 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_leagues: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Total items across all pages. */
+                        count: number;
+                        /**
+                         * Format: uri
+                         * @description The next page, or null on the last page.
+                         */
+                        next: string | null;
+                        /**
+                         * Format: uri
+                         * @description The previous page, or null on the first page.
+                         */
+                        previous: string | null;
+                        results: {
+                            /** @description mls_next. Use it as league_id. */
+                            id: string;
+                            /** @description MLS NEXT */
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_events: {
+        parameters: {
+            query?: {
+                /** @description accepting: only events that take requests now. */
+                booking_status?: "accepting" | "coming_soon" | "closed";
+                /** @description From GET /v1/leagues. */
+                league_id?: unknown;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Total items across all pages. */
+                        count: number;
+                        /**
+                         * Format: uri
+                         * @description The next page, or null on the last page.
+                         */
+                        next: string | null;
+                        /**
+                         * Format: uri
+                         * @description The previous page, or null on the first page.
+                         */
+                        previous: string | null;
+                        results: {
+                            /**
+                             * Format: uuid
+                             * @description Send it as event_id.
+                             */
+                            id: string;
+                            name: string;
+                            league: {
+                                /** @description mls_next. Use it as league_id. */
+                                id: string;
+                                /** @description MLS NEXT */
+                                name: string;
+                            };
+                            /** Format: date */
+                            starts_on: string;
+                            /** Format: date */
+                            ends_on: string;
+                            /** @description "Oct 24–26, 2026" */
+                            dates_label: string;
+                            /** @description "Boyds, MD" */
+                            location: string;
+                            /** @description IANA. Kickoff times are local to the event. */
+                            time_zone: string;
+                            /**
+                             * Format: uri
+                             * @description 1200 × 800 WebP. null only for old events.
+                             */
+                            image_url: string | null;
+                            /** @enum {string} */
+                            booking_status: "accepting" | "coming_soon" | "closed";
+                            /** @description Accepting · Coming soon · Closed */
+                            booking_status_label: string;
+                            /** @description Accepting and not ended: the only events POST /v1/bookings takes. */
+                            can_book: boolean;
+                        }[];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description Send it as event_id.
+                         */
+                        id: string;
+                        name: string;
+                        league: {
+                            /** @description mls_next. Use it as league_id. */
+                            id: string;
+                            /** @description MLS NEXT */
+                            name: string;
+                        };
+                        /** Format: date */
+                        starts_on: string;
+                        /** Format: date */
+                        ends_on: string;
+                        /** @description "Oct 24–26, 2026" */
+                        dates_label: string;
+                        /** @description "Boyds, MD" */
+                        location: string;
+                        /** @description IANA. Kickoff times are local to the event. */
+                        time_zone: string;
+                        /**
+                         * Format: uri
+                         * @description 1200 × 800 WebP. null only for old events.
+                         */
+                        image_url: string | null;
+                        /** @enum {string} */
+                        booking_status: "accepting" | "coming_soon" | "closed";
+                        /** @description Accepting · Coming soon · Closed */
+                        booking_status_label: string;
+                        /** @description Accepting and not ended: the only events POST /v1/bookings takes. */
+                        can_book: boolean;
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Changes when Ballbandars publishes new prices. 0: the launch prices. */
+                        pricing_version: number;
+                        /** @description Only what is switched on for the website on Pricing & rules, in order. */
+                        services: {
+                            /**
+                             * @description Send it as service.
+                             * @enum {string}
+                             */
+                            value: "player_highlights" | "raw_footage" | "highlight_raw" | "instagram_carousel" | "team_coverage";
+                            label: string;
+                            /** @description For one player and match, or one match with team_coverage. */
+                            price_cents: number;
+                            /** @enum {string} */
+                            unit: "per_player_per_match" | "per_match";
+                            /**
+                             * @description players: ask for players. team: ask for the team name and age group.
+                             * @enum {string}
+                             */
+                            form: "players" | "team";
+                            /** @description player_highlights only, else empty. Worked out per match, counting players of the same team booked for the same match by others too. */
+                            group_rates: {
+                                /** @description 4 means 4 or more. */
+                                players: number;
+                                /** @description "4 or more players" */
+                                label: string;
+                                /** @description Per player, per match. */
+                                rate_cents: number;
+                            }[];
+                            /** @description The one add-on this service can have, if offered. */
+                            add_on: {
+                                /**
+                                 * @description Send it as matches[].add_on.
+                                 * @enum {string}
+                                 */
+                                value: "instagram_carousel" | "instagram_publication";
+                                label: string;
+                                /** @description US cents: 22000 is $220.00. */
+                                price_cents: number;
+                                /** @enum {string} */
+                                unit: "per_player_per_match" | "per_match";
+                            } | null;
+                            /** @description Empty: do not ask. 9:16 is used, or 4:5 for instagram_carousel. */
+                            video_formats: {
+                                /** @enum {string} */
+                                value: "9:16" | "4:5" | "16:9";
+                                label: string;
+                            }[];
+                            /** @description team_coverage only: required on each match. */
+                            content_formats: {
+                                /** @enum {string} */
+                                value: "highlight_reel" | "carousel";
+                                label: string;
+                            }[];
+                            /** @description Asked for only after approval. Per player and match, or per match. */
+                            deposit_cents: number;
+                        }[];
+                        deposit: {
+                            /** @description Per player, per match. */
+                            player_services_cents: number;
+                            /** @description Per match. */
+                            team_coverage_cents: number;
+                            /** @description To pay the deposit once approved. */
+                            payment_window_hours: number;
+                        };
+                        form_options: {
+                            relationships: {
+                                /** @enum {string} */
+                                value: "parent_guardian" | "player" | "coach" | "team_manager";
+                                label: string;
+                            }[];
+                            age_groups: ("U13" | "U14" | "U15" | "U16" | "U17" | "U18/19")[];
+                            /** @description Suggestions for a player. Any text is accepted. */
+                            leagues: string[];
+                            /** @description Suggestions. Any text is accepted. */
+                            positions: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description The Service drop-down. Not the same as `services` on a booking, which this sets.
+                     * @enum {string}
+                     */
+                    service: "player_highlights" | "raw_footage" | "highlight_raw" | "instagram_carousel" | "team_coverage";
+                    /** Format: uuid */
+                    event_id?: string;
+                    players?: {
+                        club_team?: string;
+                        /** @enum {string} */
+                        age_group?: "U13" | "U14" | "U15" | "U16" | "U17" | "U18/19";
+                    }[];
+                    team?: {
+                        name?: string;
+                        /** @enum {string} */
+                        age_group?: "U13" | "U14" | "U15" | "U16" | "U17" | "U18/19";
+                    };
+                    matches: {
+                        /**
+                         * Format: date
+                         * @description YYYY-MM-DD, where the event is.
+                         */
+                        date?: string;
+                        /** @description HH:MM, 24-hour, in the event's time zone: "10:15". */
+                        kickoff?: string;
+                        field?: string;
+                        /** @enum {string} */
+                        add_on?: "instagram_carousel" | "instagram_publication";
+                        /** @description "Players in this match": 1 is the first of `players`. Left out: all of them. */
+                        player_numbers?: number[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The Price block, in order. */
+                        lines: {
+                            match_number: number;
+                            /** @enum {string} */
+                            kind: "match" | "add_on";
+                            /** @description "Match 1 · 2 players · 2 × $200" */
+                            label: string;
+                            /** @description US cents: 80000 is $800.00. */
+                            amount_cents: number;
+                        }[];
+                        /** @description false: one line only, so the design shows no Total row. */
+                        show_total: boolean;
+                        /** @description US cents: 80000 is $800.00. */
+                        total_cents: number;
+                        /** @description Asked for only after Ballbandars approves the request. */
+                        deposit_cents: number;
+                        /** @description For "Deposit due (1 × $50)" and "Deposit paid (1 × $50)": the text in the brackets. */
+                        deposit_breakdown: string;
+                        /** @description US cents: 80000 is $800.00. */
+                        balance_cents: number;
+                        matches: {
+                            match_number: number;
+                            /** @description null for team_coverage. */
+                            player_count: number | null;
+                            /** @description Per player, or for the match with team_coverage. */
+                            rate_cents: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            add_on_cents: number;
+                            /** @description player_count × rate_cents. The add-on has its own line. */
+                            price_cents: number;
+                            /** @description The folded match card: "2 × $200 = $400". */
+                            price_label: string;
+                            /** @description What the group rate counts: these players and those on other requests. */
+                            players_in_group: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description A service or add-on not offered on the website. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    customer: {
+                        name: string;
+                        email: string;
+                        phone: string;
+                        /** @enum {string} */
+                        relationship: "parent_guardian" | "player" | "coach" | "team_manager";
+                    };
+                    /** Format: uuid */
+                    event_id: string;
+                    /**
+                     * @description The Service drop-down. Not the same as `services` on a booking, which this sets.
+                     * @enum {string}
+                     */
+                    service: "player_highlights" | "raw_footage" | "highlight_raw" | "instagram_carousel" | "team_coverage";
+                    /**
+                     * @description Player services: at least one. Leave out for team_coverage.
+                     * @default []
+                     */
+                    players?: {
+                        name: string;
+                        club_team: string;
+                        league: string;
+                        position: string;
+                        /** @enum {string} */
+                        age_group: "U13" | "U14" | "U15" | "U16" | "U17" | "U18/19";
+                        jersey: string;
+                    }[];
+                    /** @description team_coverage only: "Team / Club name" and "Age group". */
+                    team?: {
+                        name: string;
+                        /** @enum {string} */
+                        age_group: "U13" | "U14" | "U15" | "U16" | "U17" | "U18/19";
+                    } | null;
+                    matches: {
+                        /**
+                         * Format: date
+                         * @description YYYY-MM-DD, where the event is.
+                         */
+                        date: string;
+                        /** @description HH:MM, 24-hour, in the event's time zone: "10:15". */
+                        kickoff: string;
+                        field: string;
+                        opponent: string;
+                        note?: string | null;
+                        /**
+                         * @description instagram_carousel with player_highlights; instagram_publication with team_coverage. null or left out: None.
+                         * @enum {string|null}
+                         */
+                        add_on?: "instagram_carousel" | "instagram_publication" | null;
+                        /**
+                         * @description Player services. Left out: 9:16, or 4:5 for instagram_carousel, which is always 4:5.
+                         * @enum {string|null}
+                         */
+                        video_format?: "9:16" | "4:5" | "16:9" | null;
+                        /**
+                         * @description Required for team_coverage, and only there.
+                         * @enum {string|null}
+                         */
+                        content_format?: "highlight_reel" | "carousel" | null;
+                        /** @description "Players in this match": 1 is the first of `players`. Left out: all of them. */
+                        player_numbers?: number[];
+                    }[];
+                    /** @description The total the customer saw, from POST /v1/quotes. When the price has changed since, nothing is saved and the answer is 409 price_changed with the new quote. */
+                    expected_total_cents?: number;
+                    /**
+                     * Format: uuid
+                     * @description Make one when the form opens and send it with every try. A repeated key returns the request already made, so a double click makes one request and sends one email.
+                     */
+                    idempotency_key?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Show it: "Request received. Nothing is charged until we approve it." */
+                        message: string;
+                        /** @description The "request received" email. null: this request was already sent (same idempotency_key). */
+                        email_sent: boolean | null;
+                        request_number: string;
+                        /** @description Private. Opens GET /v1/bookings/{status_token}. */
+                        status_token: string;
+                        /**
+                         * Format: uri
+                         * @description The website status page, as emailed to the customer.
+                         */
+                        status_url: string;
+                        booking: {
+                            /** @description R-1056 */
+                            request_number: string;
+                            /**
+                             * @description Which status page to show.
+                             * @enum {string}
+                             */
+                            stage: "request_received" | "deposit_due" | "confirmed" | "balance_due" | "paid_in_full" | "delivered" | "unavailable" | "expired" | "cancelled";
+                            /** @description "Request received" */
+                            stage_label: string;
+                            /** @description The line under it, in the customer's words. */
+                            message: string;
+                            /** Format: date-time */
+                            created_at: string;
+                            customer_name: string;
+                            event: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                dates_label: string;
+                                location: string;
+                                time_zone: string;
+                            };
+                            /** @description "Player Highlights", "Team Coverage + … Publication" */
+                            service_label: string;
+                            /** @enum {string} */
+                            coverage: "whole_team" | "players";
+                            players: {
+                                name: string;
+                                club_team: string;
+                            }[];
+                            matches: {
+                                match_number: number;
+                                /** Format: date */
+                                date: string;
+                                /** @description "10:15", local to the event. */
+                                kickoff: string;
+                                /** @description "Sat, Oct 24" */
+                                day_label: string;
+                                /** @description "10:15 AM" */
+                                time_label: string;
+                                field: string;
+                                team_name: string;
+                                opponent: string | null;
+                                /** @description "9:16" or "Highlight reel" */
+                                format_label: string | null;
+                                add_on_label: string | null;
+                                /** @description null for team_coverage. */
+                                player_count: number | null;
+                                /** @description false: left out when the rest was approved, or cancelled. It costs nothing. */
+                                covered: boolean;
+                                /** @description true: cancelled after it was booked. Its refund, if any, was emailed. */
+                                cancelled: boolean;
+                            }[];
+                            pricing: {
+                                lines: {
+                                    match_number: number;
+                                    /** @enum {string} */
+                                    kind: "match" | "add_on";
+                                    /** @description "Match 1 · 2 players · 2 × $200" */
+                                    label: string;
+                                    /** @description US cents: 80000 is $800.00. */
+                                    amount_cents: number;
+                                }[];
+                                /** @description US cents: 22000 is $220.00. */
+                                total_cents: number;
+                                /** @description US cents: 22000 is $220.00. */
+                                deposit_cents: number;
+                                /** @description "3 × $50" */
+                                deposit_breakdown: string;
+                                /** @description US cents: 22000 is $220.00. */
+                                balance_cents: number;
+                            };
+                            /** Format: date-time */
+                            deposit_paid_at: string | null;
+                            /** Format: date-time */
+                            balance_paid_at: string | null;
+                            /** @description The payment to make now, or null. Show a Pay button. */
+                            amount_due: {
+                                /** @enum {string} */
+                                kind: "deposit" | "balance";
+                                /** @description US cents: 22000 is $220.00. */
+                                amount_cents: number;
+                                /**
+                                 * Format: uri
+                                 * @description Send the customer here: it goes on to Stripe.
+                                 */
+                                pay_url: string;
+                                /** Format: date-time */
+                                expires_at: string;
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                            } | null;
+                            /** @description stage unavailable: why, as emailed to the customer. */
+                            unavailable: {
+                                reason_label: string | null;
+                                note: string | null;
+                            } | null;
+                            cancelled: {
+                                reason_label: string;
+                                /** @description US cents: 22000 is $220.00. */
+                                refunded_cents: number | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            /** @description Field errors, keyed by path. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /** @description price_changed: details.quote is the new price. Show it and send again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    WebsiteController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description status_token, from POST /v1/bookings or the email link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description R-1056 */
+                        request_number: string;
+                        /**
+                         * @description Which status page to show.
+                         * @enum {string}
+                         */
+                        stage: "request_received" | "deposit_due" | "confirmed" | "balance_due" | "paid_in_full" | "delivered" | "unavailable" | "expired" | "cancelled";
+                        /** @description "Request received" */
+                        stage_label: string;
+                        /** @description The line under it, in the customer's words. */
+                        message: string;
+                        /** Format: date-time */
+                        created_at: string;
+                        customer_name: string;
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            dates_label: string;
+                            location: string;
+                            time_zone: string;
+                        };
+                        /** @description "Player Highlights", "Team Coverage + … Publication" */
+                        service_label: string;
+                        /** @enum {string} */
+                        coverage: "whole_team" | "players";
+                        players: {
+                            name: string;
+                            club_team: string;
+                        }[];
+                        matches: {
+                            match_number: number;
+                            /** Format: date */
+                            date: string;
+                            /** @description "10:15", local to the event. */
+                            kickoff: string;
+                            /** @description "Sat, Oct 24" */
+                            day_label: string;
+                            /** @description "10:15 AM" */
+                            time_label: string;
+                            field: string;
+                            team_name: string;
+                            opponent: string | null;
+                            /** @description "9:16" or "Highlight reel" */
+                            format_label: string | null;
+                            add_on_label: string | null;
+                            /** @description null for team_coverage. */
+                            player_count: number | null;
+                            /** @description false: left out when the rest was approved, or cancelled. It costs nothing. */
+                            covered: boolean;
+                            /** @description true: cancelled after it was booked. Its refund, if any, was emailed. */
+                            cancelled: boolean;
+                        }[];
+                        pricing: {
+                            lines: {
+                                match_number: number;
+                                /** @enum {string} */
+                                kind: "match" | "add_on";
+                                /** @description "Match 1 · 2 players · 2 × $200" */
+                                label: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                            }[];
+                            /** @description US cents: 22000 is $220.00. */
+                            total_cents: number;
+                            /** @description US cents: 22000 is $220.00. */
+                            deposit_cents: number;
+                            /** @description "3 × $50" */
+                            deposit_breakdown: string;
+                            /** @description US cents: 22000 is $220.00. */
+                            balance_cents: number;
+                        };
+                        /** Format: date-time */
+                        deposit_paid_at: string | null;
+                        /** Format: date-time */
+                        balance_paid_at: string | null;
+                        /** @description The payment to make now, or null. Show a Pay button. */
+                        amount_due: {
+                            /** @enum {string} */
+                            kind: "deposit" | "balance";
+                            /** @description US cents: 22000 is $220.00. */
+                            amount_cents: number;
+                            /**
+                             * Format: uri
+                             * @description Send the customer here: it goes on to Stripe.
+                             */
+                            pay_url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                            /** @enum {string} */
+                            method: "payment_link" | "invoice";
+                        } | null;
+                        /** @description stage unavailable: why, as emailed to the customer. */
+                        unavailable: {
+                            reason_label: string | null;
+                            note: string | null;
+                        } | null;
+                        cancelled: {
+                            reason_label: string;
+                            /** @description US cents: 22000 is $220.00. */
+                            refunded_cents: number | null;
+                        } | null;
+                    };
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

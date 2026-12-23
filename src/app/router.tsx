@@ -8,7 +8,6 @@ import { ForgotPasswordPage, ResetLinkSentPage } from '@/pages/forgot-password';
 import { BookingRequestPage, RequestNumber } from '@/pages/booking-request';
 import { EventsPage } from '@/pages/events';
 import { HomePage } from '@/pages/home';
-import { NotBuiltPage } from '@/pages/not-built';
 import { NotFoundPage } from '@/pages/not-found';
 import { PaymentsPage } from '@/pages/payments';
 import { PricingPage } from '@/pages/pricing';
@@ -18,13 +17,6 @@ import { SettingsPage } from '@/pages/settings';
 import { SignInPage } from '@/pages/sign-in';
 
 const crumb = (name: string): Crumb => ({ crumb: name });
-
-/** A screen the menus link to that is not built yet. */
-const notBuilt = (path: string, name: string) => ({
-  path,
-  element: <NotBuiltPage name={name} />,
-  handle: crumb(name),
-});
 
 export const routes = [
   {
@@ -72,8 +64,6 @@ export const routes = [
                       { path: 'edit', element: <EditBookingDrawer /> },
                     ],
                   },
-                  // The pop-up of another Figma section.
-                  notBuilt('cancel', 'Cancel booking'),
                 ],
               },
             ],

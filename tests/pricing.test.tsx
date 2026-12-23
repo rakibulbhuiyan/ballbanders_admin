@@ -62,12 +62,14 @@ const wrong: PricingCheck = {
   errors: [
     {
       field: 'group_rates.three_players_cents',
-      message: "3 players can't cost more than 2 players.",
+      message:
+        'The price per player for 3 players must be lower than the price per player for 2 players.',
       hint: 'Max $199',
     },
   ],
   error_summary: '1 price needs fixing',
-  error_detail: "3 players can't cost more than 2 players",
+  error_detail:
+    'The price per player for 3 players must be lower than the price per player for 2 players.',
 };
 
 const refuse = (status: number, code: string, message: string) =>
@@ -207,11 +209,12 @@ it('shows the change, and publishes the whole screen (21a, 21b)', async () => {
   expect(sent(calls, 'publish')).toEqual([draft]);
 });
 
-it('changes the 1 player rate and Player Highlights together', async () => {
+it('keeps the 1 player rate synced with Player Highlights (21 v3c)', async () => {
   const calls = serve();
   await open();
-  type('1 player rate', '$230');
-  expect(screen.getByLabelText('Player Highlights price')).toHaveValue('$230');
+  expect(screen.getByLabelText('1 player rate')).toHaveAttribute('readonly');
+  type('Player Highlights price', '$230');
+  expect(screen.getByLabelText('1 player rate')).toHaveValue('$230');
   expect(screen.getByText('1 × $230 = $230')).toBeVisible();
   await waitFor(() => expect(sent(calls, 'check')).toHaveLength(1));
   const [draft] = sent(calls, 'check');
@@ -231,7 +234,9 @@ it('shows what is wrong beside the field and cannot be saved (21c)', async () =>
   type('3 players rate', '$210');
   expect(await screen.findByText('1 price needs fixing')).toBeVisible();
   expect(
-    screen.getByText("3 players can't cost more than 2 players"),
+    screen.getByText(
+      'The price per player for 3 players must be lower than the price per player for 2 players.',
+    ),
   ).toBeVisible();
   expect(rate).toBeInvalid();
   expect(rate).toHaveAccessibleDescription('Max $199');

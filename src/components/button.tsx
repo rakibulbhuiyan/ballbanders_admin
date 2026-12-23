@@ -26,6 +26,10 @@ export const compactButtonClass = {
   largeOutline: `${largeClass} border border-ink/12 text-ink hover:bg-white`,
   /** "Sign out" */
   largeDark: `${largeClass} bg-ink text-white hover:bg-body`,
+  /** "Check in Stripe" */
+  dark: `${mediumClass} bg-ink text-white hover:bg-body`,
+  /** A pop-up's action that cannot be used yet: grey, the text not faded (Figma 20c). */
+  idle: `${pillClass} cursor-not-allowed bg-canvas px-5 py-2.5 leading-4 font-semibold text-ink`,
   /** "Save & publish" on Pricing: grey, not faded, while there is nothing to publish. */
   publish: `${pillClass} px-5 py-2.5 leading-4 font-semibold bg-lime text-ink enabled:hover:brightness-95 disabled:bg-[#e8e8e3] disabled:text-ink/60`,
   /** "Cancel" beside the title on Pricing: the outline on the grey page. */

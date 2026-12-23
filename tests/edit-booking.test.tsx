@@ -28,6 +28,9 @@ const match = (n: number, more: object = {}) => ({
   add_on_cents: 0,
   note: null,
   unavailable: null,
+  cancelled: null,
+  can_cancel: true,
+  refundable_cents: 5000,
   ...more,
 });
 /** R-1036 of Figma 22a: one player, three matches. */
@@ -80,9 +83,18 @@ const booking = {
       position: 'Midfielder',
     },
   ],
-  pricing: { lines: [], deposit_breakdown: '3 × $50' },
+  refundable_cents: 15000,
+  pricing: {
+    lines: [],
+    deposit_breakdown: '3 × $50',
+    deposit_paid_cents: 15000,
+    balance_paid_cents: null,
+    refunded_cents: 0,
+  },
   internal_notes: [],
   payment_links: [],
+  payments: [],
+  refunds: [],
 };
 const options = {
   events: [],

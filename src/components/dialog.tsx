@@ -11,6 +11,7 @@ export function Dialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = 'Cancel',
   tone = 'primary',
   disabled = false,
   loading,
@@ -22,6 +23,8 @@ export function Dialog({
   title: string;
   description?: ReactNode;
   confirmLabel: string;
+  /** The button that closes it: "Keep booking". */
+  cancelLabel?: string;
   tone?: 'primary' | 'danger';
   /** The action is not possible yet, such as when nothing is chosen. */
   disabled?: boolean;
@@ -67,7 +70,7 @@ export function Dialog({
           onClick={onClose}
           className={cn(compactButtonClass.outline, 'h-10')}
         >
-          Cancel
+          {cancelLabel}
         </button>
         <button
           type={formId ? 'submit' : 'button'}
@@ -75,7 +78,13 @@ export function Dialog({
           disabled={disabled || loading}
           aria-busy={loading || undefined}
           onClick={onConfirm}
-          className={cn(compactButtonClass[tone], 'h-10')}
+          className={cn(
+            // Grey, not faded, while it cannot be used yet (Figma 20c).
+            tone === 'primary' && disabled
+              ? compactButtonClass.idle
+              : compactButtonClass[tone],
+            'h-10',
+          )}
         >
           {confirmLabel}
         </button>
