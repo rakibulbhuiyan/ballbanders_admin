@@ -14,10 +14,16 @@ export type Stat = {
 export function StatCards({
   stats,
   isError,
+  phoneStack = false,
   className,
 }: {
   stats: Stat[];
   isError: boolean;
+  /**
+   * On a phone: two columns of cards with the icon over the text, and the last card as a row
+   * across both, its value on the right (Figma Dashboard version 01 – Mobile).
+   */
+  phoneStack?: boolean;
   /** The grid's columns. */
   className: string;
 }) {
@@ -26,21 +32,43 @@ export function StatCards({
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="flex items-center gap-4 rounded-2xl bg-white p-4 max-md:gap-3 max-md:p-3"
+          className={cn(
+            'group flex items-center gap-4 rounded-2xl bg-white p-4',
+            phoneStack
+              ? 'max-md:flex-col max-md:text-center max-md:last:col-span-2 max-md:last:flex-row max-md:last:p-3.5 max-md:last:text-left'
+              : 'max-md:gap-3 max-md:p-3',
+          )}
         >
           <span
             className={cn(
               'grid size-[46px] shrink-0 place-items-center rounded-full',
+              phoneStack && 'max-md:size-9',
               stat.tint,
             )}
           >
             <img src={stat.icon} alt="" width={20} height={20} />
           </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <dt className="text-sm leading-[18px] font-medium text-body">
+          <div
+            className={cn(
+              'flex min-w-0 flex-col gap-1',
+              phoneStack &&
+                'max-md:gap-0.5 max-md:group-last:flex-1 max-md:group-last:flex-row max-md:group-last:items-center max-md:group-last:justify-between max-md:group-last:gap-3',
+            )}
+          >
+            <dt
+              className={cn(
+                'text-sm leading-[18px] font-medium text-body',
+                phoneStack && 'max-md:text-[13px] max-md:leading-5',
+              )}
+            >
               {stat.label}
             </dt>
-            <dd className="text-lg leading-[22px] font-semibold">
+            <dd
+              className={cn(
+                'text-lg leading-[22px] font-semibold',
+                phoneStack && 'max-md:text-xl max-md:leading-6',
+              )}
+            >
               {stat.value ?? (isError ? '–' : '…')}
             </dd>
           </div>

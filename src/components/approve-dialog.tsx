@@ -71,7 +71,7 @@ function ApproveOne({ booking, matches, ...props }: ContentProps) {
       description={`${conflictText(matches, true)} Conflicts include bookings still awaiting a deposit. Approve only if sufficient videographer coverage is available for both matches.`}
       confirmLabel={`Approve ${deposit}`}
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3 max-md:mt-5">
         {matches.map((match) => (
           <div
             key={match.id}
@@ -88,8 +88,9 @@ function ApproveOne({ booking, matches, ...props }: ContentProps) {
           [`Deposit due now (${depositBreakdown(booking)})`, deposit],
         ]}
       />
-      <p className="mt-4 text-[13px] leading-[1.45] font-semibold">
-        Note: <LinkNote booking={booking} deposit={deposit} />
+      <p className={noteClass}>
+        <strong className="font-semibold">Note:</strong>{' '}
+        <LinkNote booking={booking} deposit={deposit} />
       </p>
     </Dialog>
   );
@@ -120,7 +121,7 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
       confirmLabel={`Approve ${count(approving.length, 'match', 'matches')} ${deposit}`}
       disabled={approving.length === 0}
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3 max-md:mt-5">
         {matches.map((match) => {
           const checked = chosen.includes(match.id);
           return (
@@ -141,7 +142,11 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
                       : [...chosen, match.id],
                   )
                 }
-                className="size-[18px] shrink-0 self-start accent-ink outline-none"
+                className={cn(
+                  'size-[18px] shrink-0 self-start accent-ink outline-none',
+                  // Figma's empty box has a light line (05a – Mobile).
+                  'max-md:not-checked:appearance-none max-md:not-checked:rounded max-md:not-checked:border max-md:not-checked:border-ink/15',
+                )}
               />
               <MatchSummary match={match} />
             </label>
@@ -156,8 +161,8 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
           [`Deposit due now (${units} × ${money(unitDeposit)})`, deposit],
         ]}
       />
-      <output className="mt-4 block text-[13px] leading-[1.45] font-semibold">
-        Note:{' '}
+      <output className={cn(noteClass, 'block')}>
+        <strong className="font-semibold">Note:</strong>{' '}
         {approving.length === 0 ? (
           'Choose at least one match. To decline all of them, close this and mark the request unavailable.'
         ) : (
@@ -172,9 +177,17 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
   );
 }
 
+/** On a phone only "Note:" is bold (Figma 05a and 06a – Mobile). */
+const noteClass =
+  'mt-4 text-[13px] leading-[1.45] font-semibold max-md:leading-[18px] max-md:font-normal';
+
 /** The rate is per player, the add-on is already for all of them. */
-const matchTotal = (match: BookingMatch) =>
+export const matchTotal = (match: BookingMatch) =>
   match.rate_cents * (match.player_count ?? 1) + match.add_on_cents;
+
+const titleClass = 'block text-sm leading-[1.4] font-semibold max-md:leading-5';
+const subClass =
+  'block text-xs leading-[1.35] max-md:mt-0.5 max-md:leading-[15px]';
 
 function MatchSummary({ match }: { match: MatchWithConflicts }) {
   const extra = {
@@ -185,19 +198,18 @@ function MatchSummary({ match }: { match: MatchWithConflicts }) {
   return (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-[1.4] font-semibold">
+        <span className={titleClass}>
           {`Match ${match.match_number} · ${match.day_label}`}
         </span>
-        <span className="block text-xs leading-[1.35] text-muted">
+        <span className={cn(subClass, 'text-muted')}>
           {[match.time_label, match.field, format].filter(Boolean).join(' · ')}
         </span>
       </span>
       <span className="shrink-0 text-right">
-        <span className="block text-sm leading-[1.4] font-semibold">
-          {money(matchTotal(match))}
-        </span>
+        <span className={titleClass}>{money(matchTotal(match))}</span>
         {match.conflicts.length > 0 && (
-          <span className="block text-xs leading-[1.35] text-danger">
+          // On a phone it wraps under "Conflict with", leaving the room to the match (Figma 05a).
+          <span className={cn(subClass, 'text-danger max-md:max-w-20')}>
             {`Conflict with ${listLabel(match.conflicts.map((c) => c.request_number))}`}
           </span>
         )}

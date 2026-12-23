@@ -66,17 +66,25 @@ export function PaymentPill({
   );
 }
 
-/** Red "Conflict with R-1045" or blue "Same match as R-1047". */
+/**
+ * Red "Conflict with R-1045" or blue "Same match as R-1047". `plain`: the words only, as under the
+ * status in a phone's table (Figma 02 – Mobile).
+ */
 export function FlagPill({
   flag,
+  plain = false,
 }: {
   flag: Pick<BookingRow['flags'][number], 'kind' | 'request_number'>;
+  plain?: boolean;
 }) {
   const conflict = flag.kind === 'conflict';
   return (
     <span
       className={cn(
-        'inline-flex w-fit rounded-full border px-[7px] py-1.5 text-[10px] leading-3 font-medium tracking-[-0.05px] whitespace-nowrap',
+        'w-fit text-[10px] leading-3 whitespace-nowrap',
+        plain
+          ? 'block max-w-full truncate'
+          : 'inline-flex rounded-full border px-[7px] py-1.5 font-medium tracking-[-0.05px]',
         conflict ? 'border-danger text-danger' : 'border-blue text-blue',
       )}
     >

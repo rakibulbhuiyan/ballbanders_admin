@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, TableHTMLAttributes } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
@@ -13,6 +13,7 @@ import { FlagPill, StatusPill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
 import { count, money, timeAgo } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 /** "All (23)", "Pending review (4)", … The numbers appear once they are loaded. */
 export function BookingTabs({
@@ -38,6 +39,7 @@ export function BookingTabs({
       }))}
       active={active}
       onChange={onChange}
+      phoneTabs
     />
   );
 }
@@ -58,7 +60,9 @@ export function BookingTable({
 }: {
   query: UseQueryResult<{ results: BookingRow[] }>;
 }) {
+  const phone = usePhone();
   const rows = query.data?.results ?? [];
+  if (phone) return <PhoneBookingTable query={query} />;
   return (
     <div className="overflow-x-auto rounded-xl border border-line">
       <table
@@ -144,6 +148,134 @@ function Row({ row }: { row: BookingRow }) {
       </td>
     </tr>
   );
+}
+
+/**
+ * A phone's table (Figma 02 – Mobile): Request with the customer, Event · service, and Status with
+ * the ⋯ button, across the whole card. The row of an open menu turns grey (Figma 03).
+ */
+function PhoneBookingTable({
+  query,
+}: {
+  query: UseQueryResult<{ results: BookingRow[] }>;
+}) {
+  const rows = query.data?.results ?? [];
+  return (
+    <div>
+      <PhoneTable
+        aria-busy={query.isPlaceholderData || undefined}
+        className={cn(
+          'transition-opacity',
+          query.isPlaceholderData && 'opacity-60',
+        )}
+        columns={[
+          { label: 'Request', width: 112 },
+          { label: 'Event · service', width: 110 },
+          { label: 'Status' },
+        ]}
+      >
+        {rows.map((row) => (
+          <PhoneRow key={row.id}>
+            <PhoneCell>
+              <Link
+                to={`/booking-requests/${row.id}`}
+                className="block truncate text-sm leading-5 font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+              >
+                {row.request_number}
+              </Link>
+              <PhoneSub>{row.customer_name}</PhoneSub>
+            </PhoneCell>
+            <PhoneCell>
+              <p className="truncate text-sm leading-5 font-semibold">
+                {row.event_name}
+              </p>
+              <PhoneSub>{row.service_label}</PhoneSub>
+            </PhoneCell>
+            <PhoneCell>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-col items-start gap-1.5">
+                  <StatusPill status={row.status} />
+                  {row.flags.map((flag) => (
+                    <FlagPill
+                      key={`${flag.kind}-${flag.request_id}`}
+                      flag={flag}
+                      plain
+                    />
+                  ))}
+                </div>
+                <BookingMenu booking={row} />
+              </div>
+            </PhoneCell>
+          </PhoneRow>
+        ))}
+      </PhoneTable>
+      {rows.length === 0 && (
+        <QueryMessage query={query} empty="No requests here." />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The phone tables of Figma 01 and 02 – Mobile: a grey header of 40px, lines between the columns,
+ * 12px inside each cell. The columns have the widths given; one without a width takes the rest.
+ */
+export function PhoneTable({
+  columns,
+  className,
+  children,
+  ...props
+}: {
+  columns: { label: string; width?: number }[];
+  className?: string;
+  children: ReactNode;
+} & Omit<TableHTMLAttributes<HTMLTableElement>, 'className' | 'children'>) {
+  return (
+    <table {...props} className={cn('w-full table-fixed text-left', className)}>
+      <colgroup>
+        {columns.map((column) => (
+          <col
+            key={column.label}
+            style={column.width ? { width: column.width } : undefined}
+          />
+        ))}
+      </colgroup>
+      <thead className="h-10 bg-canvas text-xs leading-4 text-body">
+        <tr>
+          {columns.map((column) => (
+            <th
+              key={column.label}
+              className="border-l border-line px-3 font-medium first:border-l-0"
+            >
+              {column.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
+}
+
+export function PhoneRow({ children }: { children: ReactNode }) {
+  return (
+    <tr className="relative border-t border-line has-[[aria-expanded=true]]:bg-canvas">
+      {children}
+    </tr>
+  );
+}
+
+export function PhoneCell({ children }: { children: ReactNode }) {
+  return (
+    <td className="border-l border-line px-3 py-3 align-middle first:border-l-0">
+      {children}
+    </td>
+  );
+}
+
+/** The grey line under a cell's first line. */
+export function PhoneSub({ children }: { children: ReactNode }) {
+  return <p className="truncate text-xs leading-4 text-muted">{children}</p>;
 }
 
 function Main({ children }: { children: ReactNode }) {

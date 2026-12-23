@@ -4,7 +4,8 @@ import { compactButtonClass } from '@/components/button';
 import { cn } from '@/lib/cn';
 
 /**
- * Figma's pop-up: a title, a line of text, the content, then Cancel and the action.
+ * Figma's pop-up: a title, a line of text, the content, then Cancel and the action. On a phone it
+ * is a sheet at the bottom of the screen, with taller lines and buttons (Figma 05a – Mobile).
  * Render it only while it is open.
  */
 export function Dialog({
@@ -54,13 +55,18 @@ export function Dialog({
         if (loading) event.preventDefault();
       }}
       onClose={onClose}
-      className="m-auto w-[500px] max-w-[calc(100vw-32px)] rounded-2xl bg-white p-6 text-ink outline-none backdrop:bg-ink/45"
+      className="m-auto w-[500px] max-w-[calc(100vw-32px)] rounded-2xl bg-white p-6 text-ink outline-none backdrop:bg-ink/45 max-md:mx-0 max-md:mb-0 max-md:w-full max-md:max-w-none max-md:rounded-b-none"
     >
-      <h2 id={titleId} className="text-xl leading-[1.4] font-semibold">
+      <h2
+        id={titleId}
+        className="text-xl leading-[1.4] font-semibold max-md:leading-[1.2]"
+      >
         {title}
       </h2>
       {description && (
-        <p className="mt-1 text-sm leading-[1.3] text-body">{description}</p>
+        <p className="mt-1 text-sm leading-[1.3] text-body max-md:mt-1.5 max-md:leading-5">
+          {description}
+        </p>
       )}
       {children}
       <div className="mt-8 flex justify-end gap-2">
@@ -68,7 +74,7 @@ export function Dialog({
           type="button"
           disabled={loading}
           onClick={onClose}
-          className={cn(compactButtonClass.outline, 'h-10')}
+          className={cn(compactButtonClass.outline, 'h-10 max-md:h-[42px]')}
         >
           {cancelLabel}
         </button>
@@ -83,7 +89,7 @@ export function Dialog({
             tone === 'primary' && disabled
               ? compactButtonClass.idle
               : compactButtonClass[tone],
-            'h-10',
+            'h-10 max-md:h-[42px]',
           )}
         >
           {confirmLabel}
@@ -103,7 +109,12 @@ export function DialogRows({
   className?: string;
 }) {
   return (
-    <dl className={cn('flex flex-col gap-2 text-[13px] leading-4', className)}>
+    <dl
+      className={cn(
+        'flex flex-col gap-2 text-[13px] leading-4 max-md:leading-[18px]',
+        className,
+      )}
+    >
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-4">
           <dt className="text-body">{label}</dt>

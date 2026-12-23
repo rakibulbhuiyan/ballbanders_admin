@@ -113,7 +113,10 @@ export function NotificationBell() {
         onClick={() => setOpenKey(open ? null : key)}
         className={cn(
           'relative grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
-          open ? 'bg-ink' : 'bg-white',
+          // A phone's top bar is white too, so the circle has a line round it (Figma 01 – Mobile).
+          open
+            ? 'bg-ink'
+            : 'bg-white max-md:ring-1 max-md:ring-line max-md:ring-inset',
         )}
       >
         <img
@@ -167,12 +170,13 @@ function Panel({
   }, []);
 
   return (
-    // Not modal: the page stays usable, and a click beside it closes it.
+    // Not modal: the page stays usable, and a click beside it closes it. On a phone the menu
+    // button is right of the bell, so the panel is set against the screen, 16px from each side.
     <dialog
       open
       id={id}
       aria-labelledby={titleId}
-      className="absolute top-[calc(100%+15px)] right-0 left-auto z-30 m-0 flex max-h-[min(490px,calc(100dvh-80px))] w-[400px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_8px_24px_0_#0000001a]"
+      className="absolute top-[calc(100%+15px)] right-0 left-auto z-30 m-0 flex max-h-[min(490px,calc(100dvh-80px))] w-[400px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_8px_24px_0_#0000001a] max-md:fixed max-md:inset-x-4 max-md:top-[65px] max-md:w-auto max-md:max-w-none"
     >
       <div className="flex shrink-0 items-center gap-2.5 px-5 py-4">
         <h2 id={titleId} className="text-[15px] leading-5 font-semibold">

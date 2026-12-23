@@ -31,11 +31,15 @@ export function ActionMenu({
   label: string;
   items: MenuItem[];
   disabled?: boolean;
-  /** `page`: the white circle beside the title of a page. */
-  variant?: 'row' | 'page';
+  /**
+   * `page`: the white circle beside the title of a page. `card`: the outlined circle in the header
+   * of a card on a phone, with a narrower menu and larger items (Figma 02 – Mobile).
+   */
+  variant?: 'row' | 'page' | 'card';
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const circle = variant !== 'row';
 
   function closeAndFocus() {
     setOpen(false);
@@ -54,9 +58,10 @@ export function ActionMenu({
         onClick={() => setOpen((value) => !value)}
         className={cn(
           'shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-progress disabled:opacity-40',
-          variant === 'page'
-            ? 'grid size-9 place-items-center bg-white'
-            : 'relative z-10 -m-2 p-2 hover:bg-canvas',
+          variant === 'row' && 'relative z-10 -m-2 p-2 hover:bg-canvas',
+          variant === 'page' && 'grid size-9 place-items-center bg-white',
+          variant === 'card' &&
+            'grid size-9 place-items-center border border-line bg-white hover:bg-canvas',
         )}
       >
         <img src={moreIcon} alt="" width={18} height={18} />
@@ -64,9 +69,10 @@ export function ActionMenu({
       {open && (
         <Menu
           anchor={buttonRef}
-          inset={variant === 'page' ? 0 : 8}
-          gap={variant === 'page' ? 8 : 0}
+          inset={circle ? 0 : 8}
+          gap={circle ? 8 : 0}
           label={label}
+          className={variant === 'card' ? 'w-[200px]' : 'w-60'}
           onClose={() => setOpen(false)}
           onEscape={closeAndFocus}
         >
@@ -75,7 +81,10 @@ export function ActionMenu({
               role: 'menuitem',
               tabIndex: -1,
               className: cn(
-                'block w-full cursor-pointer rounded-lg px-2.5 py-2 text-left text-[13px] leading-4 font-medium outline-none hover:bg-canvas focus-visible:bg-canvas max-md:py-3',
+                'block w-full cursor-pointer rounded-lg text-left font-medium outline-none hover:bg-canvas focus-visible:bg-canvas',
+                variant === 'card'
+                  ? 'px-3 py-2.5 text-sm leading-5'
+                  : 'px-2.5 py-2 text-[13px] leading-4 max-md:py-[9px]',
                 item.danger ? 'text-danger' : 'text-ink',
               ),
             };
@@ -116,6 +125,7 @@ function Menu({
   inset,
   gap,
   label,
+  className,
   onClose,
   onEscape,
   children,
@@ -126,6 +136,8 @@ function Menu({
   /** The space between the button and the menu. */
   gap: number;
   label: string;
+  /** The menu's width. */
+  className: string;
   onClose: () => void;
   onEscape: () => void;
   children: ReactNode;
@@ -190,7 +202,10 @@ function Menu({
       tabIndex={-1}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="fixed z-40 w-60 rounded-xl border border-line bg-white p-1.5 shadow-[0_8px_24px_0_#0000001a]"
+      className={cn(
+        'fixed z-40 rounded-xl border border-line bg-white p-1.5 shadow-[0_8px_24px_0_#0000001a]',
+        className,
+      )}
     >
       {children}
     </div>,

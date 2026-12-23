@@ -376,19 +376,25 @@ export function Banner({
   return (
     <section
       aria-label={title}
-      className={cn('flex gap-3 rounded-2xl px-4 py-3.5', toneClass[tone][0])}
+      className={cn(
+        // On a phone: to 4px from the edges, with taller lines (Figma 05 – Mobile).
+        'flex gap-3 rounded-2xl px-4 py-3.5 max-md:-mx-3 max-md:px-3 max-md:pt-4',
+        toneClass[tone][0],
+      )}
     >
       <img src={icon} alt="" width={20} height={20} className="self-start" />
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'text-sm leading-[18px] font-semibold',
+            'text-sm leading-[18px] font-semibold max-md:leading-5',
             toneClass[tone][1],
           )}
         >
           {title}
         </p>
-        <p className="mt-[3px] text-[13px] leading-4 text-body">{children}</p>
+        <p className="mt-[3px] text-[13px] leading-4 text-body max-md:mt-1 max-md:leading-[18px]">
+          {children}
+        </p>
       </div>
     </section>
   );

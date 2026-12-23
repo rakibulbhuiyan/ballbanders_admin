@@ -61,7 +61,7 @@ export function UnavailableDialog({
       }
       onClose={onClose}
     >
-      <fieldset className="mt-4">
+      <fieldset className="mt-4 max-md:mt-5">
         <legend className="mb-2 text-[13px] leading-[1.4] font-medium">
           Reason
         </legend>
@@ -79,7 +79,11 @@ export function UnavailableDialog({
                 name="reason"
                 checked={value === reason}
                 onChange={() => setReason(value)}
-                className="size-[18px] accent-ink outline-none"
+                className={cn(
+                  'size-[18px] accent-ink outline-none',
+                  // Figma's empty circle has a light line (07 – Mobile).
+                  'max-md:not-checked:appearance-none max-md:not-checked:rounded-full max-md:not-checked:border max-md:not-checked:border-ink/15',
+                )}
               />
               {label}
             </label>
@@ -93,7 +97,7 @@ export function UnavailableDialog({
           maxLength={1000}
           placeholder="Write Note..."
           onChange={(event) => setNote(event.target.value)}
-          className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink"
+          className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink max-md:h-[72px] max-md:text-xs"
         />
       </label>
     </Dialog>
