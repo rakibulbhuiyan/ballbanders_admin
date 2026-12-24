@@ -9,13 +9,15 @@ import {
 } from '@/api/bookings';
 import { errorMessage } from '@/api/errors';
 import closeIcon from '@/assets/auth/icon-close.svg';
-import { PageHeading } from '@/components/app-shell';
+import { ActionMenu, type MenuItem } from '@/components/action-menu';
+import { PageHeading, PhoneSearch } from '@/components/app-shell';
 import { BookingTable, BookingTabs } from '@/components/booking-table';
 import { compactButtonClass } from '@/components/button';
 import { Pagination } from '@/components/pagination';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 const PAGE_SIZE = 10;
 
@@ -33,6 +35,7 @@ function toParams(search: string, tab: BookingTab, page: number) {
  * in the address, so Back and reload keep them.
  */
 export function BookingRequestsPage() {
+  const phone = usePhone();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const search = params.get('search')?.trim() ?? '';
@@ -62,55 +65,82 @@ export function BookingRequestsPage() {
       toast(`${file.name} downloaded · ${count(file.count, 'request')}`),
     onError: (error) => toast(errorMessage(error), 'error'),
   });
+  const clearSearch = () => setParams(toParams('', tab, 1));
+  // The tab and page stay behind the drawer.
+  const newBooking = {
+    pathname: '/booking-requests/new',
+    search: params.toString(),
+  };
+
+  // On a phone the header's buttons are in a ⋯ menu (Figma 02 – Mobile).
+  const phoneMenu: MenuItem[] = [
+    { label: 'Export CSV', onSelect: () => csv.mutate() },
+    search
+      ? { label: 'Clear search', onSelect: clearSearch }
+      : {
+          label: '+ New booking',
+          to: `${newBooking.pathname}${newBooking.search && `?${newBooking.search}`}`,
+        },
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeading title="Booking requests">
-        Review each request, check the match time and field, then approve. A
-        booking is confirmed only when Stripe records the deposit.
-      </PageHeading>
-      <section className="rounded-2xl bg-white">
-        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2">
+    <div className="flex flex-col gap-4 max-md:gap-6">
+      <div className="flex flex-col gap-4">
+        <PageHeading title="Booking requests">
+          Review each request, check the match time and field, then approve. A
+          booking is confirmed only when Stripe records the deposit.
+        </PageHeading>
+        <PhoneSearch />
+      </div>
+      <section className="rounded-2xl bg-white max-md:-mx-3 max-md:overflow-hidden">
+        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2 max-md:flex-nowrap max-md:border-b-0 max-md:px-3">
           <h2
             className={cn(
-              'flex-1 text-lg leading-[1.45] font-semibold',
+              'flex-1 text-lg leading-[1.45] font-semibold max-md:text-base',
               search ? 'min-w-0 wrap-anywhere' : 'whitespace-nowrap',
             )}
           >
             {search ? `Results for “${search}”` : 'All requests'}
           </h2>
-          <button
-            type="button"
-            disabled={csv.isPending}
-            aria-busy={csv.isPending || undefined}
-            onClick={() => csv.mutate()}
-            className={cn(compactButtonClass.outline, 'px-4!')}
-          >
-            Export CSV
-          </button>
-          {search ? (
-            <button
-              type="button"
-              onClick={() => setParams(toParams('', tab, 1))}
-              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-canvas pr-3 pl-4 text-sm font-medium hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              Clear search
-              <img src={closeIcon} alt="" width={16} height={16} />
-            </button>
+          {phone ? (
+            <ActionMenu
+              variant="card"
+              label="Actions for the requests"
+              items={phoneMenu}
+              disabled={csv.isPending}
+            />
           ) : (
-            <Link
-              // The tab and page stay behind the drawer.
-              to={{
-                pathname: '/booking-requests/new',
-                search: params.toString(),
-              }}
-              className={cn(compactButtonClass.primary, 'px-4!')}
-            >
-              + New booking
-            </Link>
+            <>
+              <button
+                type="button"
+                disabled={csv.isPending}
+                aria-busy={csv.isPending || undefined}
+                onClick={() => csv.mutate()}
+                className={cn(compactButtonClass.outline, 'px-4!')}
+              >
+                Export CSV
+              </button>
+              {search ? (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-canvas pr-3 pl-4 text-sm font-medium hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  Clear search
+                  <img src={closeIcon} alt="" width={16} height={16} />
+                </button>
+              ) : (
+                <Link
+                  to={newBooking}
+                  className={cn(compactButtonClass.primary, 'px-4!')}
+                >
+                  + New booking
+                </Link>
+              )}
+            </>
           )}
         </div>
-        <div className="flex flex-col gap-4 p-4 pb-6">
+        <div className="flex flex-col gap-4 p-4 pb-6 max-md:gap-3 max-md:p-0">
           <BookingTabs
             active={tab}
             counts={counts.data}
@@ -122,6 +152,7 @@ export function BookingRequestsPage() {
               page={Math.min(page, lastPage)}
               pageSize={PAGE_SIZE}
               total={total}
+              className="max-md:px-3 max-md:pt-3 max-md:pb-5"
               onChange={(next) => setParams(toParams(search, tab, next))}
             />
           )}

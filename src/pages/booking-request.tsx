@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useParams } from 'react-router';
 import {
   addNote,
+  balanceLinkSent,
   bookingQueries,
   isBooked,
   isPartlyApproved,
@@ -15,7 +16,7 @@ import {
 import { errorMessage } from '@/api/errors';
 import { pricingQueries } from '@/api/pricing';
 import backIcon from '@/assets/admin/icon-chevron-left.svg';
-import { depositBreakdown } from '@/components/approve-dialog';
+import { depositBreakdown, matchTotal } from '@/components/approve-dialog';
 import { BookingActionButton } from '@/components/booking-actions';
 import { BookingMenu } from '@/components/booking-menu';
 import { compactButtonClass } from '@/components/button';
@@ -25,6 +26,7 @@ import { RequestBanners } from '@/components/request-banner';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
 import { count, dateTimeLabel, matchNames, money } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 /** The breadcrumb of a request: "R-1050". */
 export function RequestNumber({ id }: { id: string }) {
@@ -51,10 +53,11 @@ export function BookingRequestPage() {
     );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 max-md:gap-4">
       <Heading booking={booking} />
       <RequestBanners booking={booking} overlaps={overlaps.data} />
-      <div className="mt-1 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_372px]">
+      {/* On a phone every card is 16px from the next (Figma 09 – Mobile). */}
+      <div className="mt-1 grid items-start gap-4 max-md:mt-0 lg:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Matches booking={booking} overlaps={overlaps.data} />
           <Players booking={booking} />
@@ -80,7 +83,13 @@ const mainActions: BookingAction[] = [
   'resend_balance_link',
 ];
 
+/**
+ * The number, the facts under it, the next step and the ⋯ menu. On a phone the ⋯ menu is beside
+ * the number and holds the next step too, as the header's buttons are on the list (Figma 05 and
+ * 02 – Mobile).
+ */
 function Heading({ booking }: { booking: BookingDetail }) {
+  const phone = usePhone();
   const main = mainActions.find((action) => booking.actions.includes(action));
   const isApproved = booking.status === 'approved';
   const others = booking.actions.filter(
@@ -103,10 +112,14 @@ function Heading({ booking }: { booking: BookingDetail }) {
     // The add-on is in the Matches and Pricing cards.
     booking.service_label.replace(/ \+ (Ballbandars )?Instagram .*$/, ''),
   ];
+  const menuActions = phone && main ? [main, ...others] : others;
+  const menu = menuActions.length > 0 && (
+    <BookingMenu booking={booking} actions={menuActions} variant="page" />
+  );
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="min-w-60 flex-1">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 max-md:min-h-10">
           <Link
             to="/booking-requests"
             aria-label="Back to booking requests"
@@ -114,31 +127,42 @@ function Heading({ booking }: { booking: BookingDetail }) {
           >
             <img src={backIcon} alt="" width={20} height={20} />
           </Link>
-          <h1 className="text-[28px] leading-[34px] font-semibold">
+          <h1 className="text-[28px] leading-[34px] font-semibold max-md:flex-1">
             {booking.request_number}
           </h1>
+          {phone && menu}
         </div>
-        <p className="mt-1.5 text-sm leading-[17px] text-body">
+        <p className="mt-1.5 text-sm leading-[17px] text-body max-md:mt-1 max-md:leading-5">
           {facts.filter(Boolean).join(' · ')}
         </p>
       </div>
-      <div className="flex items-center gap-4">
-        {main && <BookingActionButton booking={booking} action={main} />}
-        {others.length > 0 && (
-          <BookingMenu booking={booking} actions={others} variant="page" />
-        )}
-      </div>
+      {!phone && (
+        <div className="flex items-center gap-4">
+          {main && <BookingActionButton booking={booking} action={main} />}
+          {menu}
+        </div>
+      )}
     </div>
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+/** On a phone it reaches to 4px from the edges of the screen (Figma 05 – Mobile). */
+function Card({
+  title,
+  flush = false,
+  children,
+}: {
+  title: string;
+  /** The content fills the card, without the 16px around it. */
+  flush?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section aria-label={title} className="rounded-2xl bg-white">
-      <h2 className="border-b border-line px-4 py-3 text-lg leading-[1.45] font-semibold">
+    <section aria-label={title} className="rounded-2xl bg-white max-md:-mx-3">
+      <h2 className="border-b border-line px-4 py-3 text-lg leading-[1.45] font-semibold max-md:py-3.5">
         {title}
       </h2>
-      <div className="p-4">{children}</div>
+      {flush ? children : <div className="p-4">{children}</div>}
     </section>
   );
 }
@@ -160,7 +184,8 @@ function Table({
               <th
                 key={label}
                 style={{ width }}
-                className={cn(cellClass, 'font-medium')}
+                // On one line: at 1440px "Same match" and "Age group" have little room.
+                className={cn(cellClass, 'font-medium whitespace-nowrap')}
               >
                 {label}
               </th>
@@ -200,6 +225,7 @@ function Matches({
   booking: BookingDetail;
   overlaps?: Overlaps;
 }) {
+  const phone = usePhone();
   const isTeam = booking.coverage === 'whole_team';
   const isPending = booking.status === 'pending_review';
   const hasConflict = booking.flags.some(({ kind }) => kind === 'conflict');
@@ -228,6 +254,51 @@ function Matches({
         ] as [string, number][])),
     ...(showLastColumn ? ([[lastColumn]] as [string][]) : []),
   ];
+
+  /** The Status, Conflict or Same match column. */
+  const lastCell = (match: BookingMatch) => {
+    const found = overlaps?.[match.id];
+    if (!isPending)
+      return (
+        <StatusPill
+          status={
+            match.cancelled
+              ? 'cancelled'
+              : match.unavailable
+                ? 'unavailable'
+                : booking.status
+          }
+        />
+      );
+    if (booking.flags.length === 0 || found?.length === 0)
+      // A phone says nothing under the price for no same match (Figma 08b – Mobile).
+      return phone && lastColumn !== 'Conflict' ? null : (
+        <NoOverlap column={lastColumn} />
+      );
+    // Not loaded: never say "No conflict" without knowing it.
+    if (!found) return <span className="text-muted">…</span>;
+    return phone ? (
+      <PhoneOverlaps overlaps={found} />
+    ) : (
+      <OverlapChips overlaps={found} />
+    );
+  };
+
+  if (phone)
+    return (
+      <Card title="Matches" flush>
+        <ul>
+          {booking.matches.map((match) => (
+            <PhoneMatch
+              key={match.id}
+              booking={booking}
+              match={match}
+              last={showLastColumn && lastCell(match)}
+            />
+          ))}
+        </ul>
+      </Card>
+    );
 
   return (
     <Card title="Matches">
@@ -281,28 +352,7 @@ function Matches({
                     </>
                   )}
                   {showLastColumn && (
-                    <Cell label={lastColumn}>
-                      {!isPending ? (
-                        <StatusPill
-                          status={
-                            match.cancelled
-                              ? 'cancelled'
-                              : match.unavailable
-                                ? 'unavailable'
-                                : booking.status
-                          }
-                        />
-                      ) : booking.flags.length === 0 ? (
-                        <NoOverlap column={lastColumn} />
-                      ) : !found ? (
-                        // Not loaded: never say "No conflict" without knowing it.
-                        <span className="text-muted">…</span>
-                      ) : found.length === 0 ? (
-                        <NoOverlap column={lastColumn} />
-                      ) : (
-                        <OverlapChips overlaps={found} />
-                      )}
-                    </Cell>
+                    <Cell label={lastColumn}>{lastCell(match)}</Cell>
                   )}
                 </tr>
                 {match.note && (
@@ -347,6 +397,118 @@ function SubRow({
         {children}
       </td>
     </tr>
+  );
+}
+
+const extras = {
+  instagram_publication: ' + Ballbandars Instagram Publication',
+  instagram_carousel: ' + Instagram Carousel',
+};
+
+/**
+ * A match on a phone: its number and day, the time, field, opponent and video, with its price and
+ * its status or overlaps on the right (Figma 05 – Mobile). The rate is per player: "$175 × 2"
+ * (08b). The customer's note is a line of its own under it (06).
+ */
+function PhoneMatch({
+  booking,
+  match,
+  last,
+}: {
+  booking: BookingDetail;
+  match: BookingMatch;
+  /** The Status, Conflict or Same match column, if the request shows it. */
+  last: ReactNode;
+}) {
+  const muted =
+    booking.status === 'unavailable' || match.unavailable || match.cancelled;
+  const facts = [
+    match.time_label,
+    match.field,
+    match.opponent && `vs ${match.opponent}`,
+    booking.coverage !== 'whole_team' &&
+      count(match.player_count ?? 1, 'player'),
+    `${match.format_label ?? ''}${match.add_on ? extras[match.add_on] : ''}`,
+  ];
+  const struck = match.cancelled && 'line-through';
+  const noteClass = 'border-t border-line px-4 py-4 text-[13px] leading-[18px]';
+  return (
+    <li
+      className={cn(
+        'border-t border-line first:border-t-0',
+        muted && 'text-muted',
+      )}
+    >
+      <div className="flex gap-3 px-4 py-4">
+        <div className={cn('min-w-0 flex-1', struck)}>
+          <p className="text-sm leading-5 font-semibold">
+            {`Match ${match.match_number} · ${match.day_label}`}
+          </p>
+          <p className="mt-0.5 text-[13px] leading-[18px] text-muted">
+            {facts.filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+          <p className={cn('text-sm leading-5 font-semibold', struck)}>
+            {booking.coverage === 'whole_team'
+              ? money(matchTotal(match))
+              : rate(match)}
+          </p>
+          {last && <div className="text-[13px] leading-[18px]">{last}</div>}
+        </div>
+      </div>
+      {match.note && (
+        <p className={noteClass}>
+          <strong className="font-semibold">Customer note:</strong> {match.note}
+        </p>
+      )}
+      {match.cancelled && (
+        <p className={noteClass}>
+          <strong className="font-semibold">
+            {`Match ${match.match_number} cancelled`}
+          </strong>
+          {cancelledText(booking, match.cancelled)}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * On a phone: "Conflict with R-1046" in red, on two lines as in Figma 05 – Mobile. The box is as
+ * wide as "Same match ·" (08b).
+ */
+function PhoneOverlaps({ overlaps }: { overlaps: Overlap[] }) {
+  const conflicts = overlaps.filter(({ kind }) => kind === 'conflict');
+  const same = overlaps.filter(({ kind }) => kind === 'same_match');
+  const linkClass =
+    'block max-w-[84px] hover:underline focus-visible:outline-2 focus-visible:outline-ink';
+  return (
+    <>
+      {conflicts.map((other) => (
+        <Link
+          key={other.match_id}
+          to={`/booking-requests/${other.booking_request_id}`}
+          className={cn(linkClass, 'text-danger')}
+        >
+          {`Conflict with ${other.request_number}`}
+        </Link>
+      ))}
+      {same.length > 1 ? (
+        // The banner names them.
+        <p className="max-w-[84px] text-blue">{`Same match · ${same.length} others`}</p>
+      ) : (
+        same.map((other) => (
+          <Link
+            key={other.match_id}
+            to={`/booking-requests/${other.booking_request_id}`}
+            className={cn(linkClass, 'text-blue')}
+          >
+            {other.label}
+          </Link>
+        ))
+      )}
+    </>
   );
 }
 
@@ -429,6 +591,7 @@ function OverlapChips({ overlaps }: { overlaps: Overlap[] }) {
 }
 
 function Players({ booking }: { booking: BookingDetail }) {
+  const phone = usePhone();
   const { players, matches } = booking;
   // One player is in every match (Figma 09).
   const showMatches = players.length > 1 && matches.length > 1;
@@ -441,6 +604,44 @@ function Players({ booking }: { booking: BookingDetail }) {
           other.age_group === match.age_group,
       ) === index,
   );
+  const matchList = (playerId: string) =>
+    matches
+      .filter((match) => match.player_ids.includes(playerId))
+      .map((match) => match.match_number)
+      .join(', ');
+
+  // On a phone, each player's facts under their name, as in the Customer card (Figma 05 and
+  // 08b – Mobile).
+  if (phone)
+    return (
+      <Card title="Players" flush>
+        <ul>
+          {players.map((player) => (
+            <PhonePlayer key={player.id} title={player.name}>
+              <Fact label="Club / team">{player.club_team}</Fact>
+              <Fact label="League">{player.league}</Fact>
+              <Fact label="Age group">{player.age_group}</Fact>
+              <Fact label="Jersey">{player.jersey || null}</Fact>
+              <Fact label="Position">{player.position || null}</Fact>
+              {showMatches && (
+                <Fact label="Matches">{matchList(player.id) || null}</Fact>
+              )}
+            </PhonePlayer>
+          ))}
+          {players.length === 0 &&
+            teams.map((team) => (
+              <PhonePlayer key={team.id} title="Whole team">
+                <Fact label="Club / team">{team.team_name}</Fact>
+                <Fact label="League">{null}</Fact>
+                <Fact label="Age group">{team.age_group}</Fact>
+                <Fact label="Jersey">{null}</Fact>
+                <Fact label="Position">{null}</Fact>
+              </PhonePlayer>
+            ))}
+        </ul>
+      </Card>
+    );
+
   return (
     <Card title="Players">
       <Table
@@ -464,12 +665,7 @@ function Players({ booking }: { booking: BookingDetail }) {
               <Cell label="Jersey">{player.jersey || null}</Cell>
               <Cell label="Position">{player.position || null}</Cell>
               {showMatches && (
-                <Cell label="Matches">
-                  {matches
-                    .filter((match) => match.player_ids.includes(player.id))
-                    .map((match) => match.match_number)
-                    .join(', ') || null}
-                </Cell>
+                <Cell label="Matches">{matchList(player.id) || null}</Cell>
               )}
             </tr>
           ))}
@@ -490,7 +686,22 @@ function Players({ booking }: { booking: BookingDetail }) {
   );
 }
 
-/** A label on the left and its value on the right. */
+function PhonePlayer({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="border-t border-line p-4 first:border-t-0">
+      <p className="text-sm leading-5 font-semibold">{title}</p>
+      <dl className="mt-2 flex flex-col gap-2">{children}</dl>
+    </li>
+  );
+}
+
+/** A label on the left and its value on the right. Lines are 26px apart on a phone (Figma 05). */
 function Fact({
   label,
   strong = false,
@@ -509,11 +720,12 @@ function Fact({
         'flex justify-between gap-4',
         strong
           ? 'text-sm leading-[17px] font-semibold'
-          : 'text-[13px] leading-4',
+          : 'text-[13px] leading-4 max-md:leading-[18px]',
         struck && 'line-through',
       )}
     >
-      <dt className={cn(!strong && 'text-muted')}>{label}</dt>
+      {/* Darker on a phone (Figma 05 – Mobile). */}
+      <dt className={cn(!strong && 'text-muted max-md:text-body')}>{label}</dt>
       <dd
         className={cn(
           'min-w-0 text-right break-words',
@@ -606,9 +818,11 @@ function Pricing({ booking }: { booking: BookingDetail }) {
           booking.status !== 'cancelled' && (
             <Fact
               label={
-                pricing.deposit_paid_cents !== null
-                  ? 'Balance due'
-                  : 'Remaining balance'
+                pricing.deposit_paid_cents === null
+                  ? 'Remaining balance'
+                  : balanceLinkSent(booking)
+                    ? 'Balance due · link sent'
+                    : 'Balance due'
               }
             >
               {money(booking.balance_cents)}
@@ -638,9 +852,10 @@ function PricingNote({ booking }: { booking: BookingDetail }) {
     const booked = booking.matches.filter(isBooked).length;
     text = `${matchNames(cancelled)} cancelled${refunded > 0 ? ` and ${money(refunded)} refunded` : ''}. New total ${money(booking.total_cents)} for ${count(booked, 'match', 'matches')}.`;
   } else if (booking.status === 'confirmed' && !booking.balance_paid_at) {
-    // Figma 11
-    text =
-      'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
+    // Figma 13 once the link is out, else 11
+    text = balanceLinkSent(booking)
+      ? 'The final files are delivered after the balance is paid.'
+      : 'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
   } else if (booking.status === 'approved') {
     text = isPartlyApproved(booking)
       ? 'The balance is collected after the review version and revisions.'

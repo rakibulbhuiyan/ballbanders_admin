@@ -11,9 +11,16 @@ import calendarIcon from '@/assets/admin/stat-calendar.svg';
 import cardIcon from '@/assets/admin/stat-card.svg';
 import checkIcon from '@/assets/admin/stat-check.svg';
 import inboxIcon from '@/assets/admin/stat-inbox.svg';
-import { PageHeading } from '@/components/app-shell';
+import { PageHeading, PhoneSearch } from '@/components/app-shell';
 import { BookingMenu } from '@/components/booking-menu';
-import { BookingTable, BookingTabs } from '@/components/booking-table';
+import {
+  BookingTable,
+  BookingTabs,
+  PhoneCell,
+  PhoneRow,
+  PhoneSub,
+  PhoneTable,
+} from '@/components/booking-table';
 import { compactButtonClass } from '@/components/button';
 import { Pill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
@@ -27,19 +34,23 @@ import {
   money,
   shortDate,
 } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 /** Figma 1 · Dashboard. */
 export function HomePage() {
   const [now] = useState(() => new Date());
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title={greeting(now)}>
-        {`${dayLabel(now, 'long')}. Here’s what needs your attention today.`}
-      </PageHeading>
       <div className="flex flex-col gap-4">
+        <PageHeading title={greeting(now)}>
+          {`${dayLabel(now, 'long')}. Here’s what needs your attention today.`}
+        </PageHeading>
+        <PhoneSearch />
+      </div>
+      <div className="flex flex-col gap-4 max-md:gap-6">
         <Stats />
         <RecentRequests />
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-4 max-md:gap-6 xl:grid-cols-2">
           <PaymentsToCollect />
           <UpcomingMatches />
         </div>
@@ -98,14 +109,17 @@ function Stats() {
       <StatCards
         stats={stats}
         isError={isError}
-        // On a phone the fifth card takes the whole row.
-        className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5 max-md:[&>:last-child]:col-span-2"
+        phoneStack
+        className="grid-cols-2 max-md:-mx-3 md:grid-cols-3 xl:grid-cols-5"
       />
     </>
   );
 }
 
-/** A white card with a title and "View all". */
+/**
+ * A white card with a title and "View all". On a phone it reaches to 4px from the edges of the
+ * screen and its table fills it (Figma Dashboard version 01 – Mobile).
+ */
 function Card({
   title,
   viewAll,
@@ -118,18 +132,20 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-2xl bg-white">
+    <section className="min-w-0 rounded-2xl bg-white max-md:-mx-3 max-md:overflow-hidden">
       <div
         className={cn(
-          'flex items-center justify-between gap-3 pl-4',
+          'flex items-center justify-between gap-3 pl-4 max-md:h-[60px] max-md:border-b-0 max-md:px-3',
           headerClass,
         )}
       >
-        <h2 className="text-lg leading-6 font-semibold">{title}</h2>
+        <h2 className="text-lg leading-6 font-semibold max-md:text-base">
+          {title}
+        </h2>
         <Link
           to={viewAll}
           aria-label={`View all: ${title}`}
-          className={compactButtonClass.small}
+          className={cn(compactButtonClass.small, 'max-md:h-9')}
         >
           View all
         </Link>
@@ -157,7 +173,7 @@ function RecentRequests() {
       viewAll="/booking-requests"
       headerClass="h-[60px] border-b border-line pr-4"
     >
-      <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-3 p-4 max-md:p-0">
         <BookingTabs
           tabs={recentTabs}
           active={tab}
@@ -180,60 +196,125 @@ function paymentNote({ kind, link, review_stage_label }: PaymentToCollect) {
     : 'Balance link not emailed';
 }
 
+/** What the ⋯ menu of a payment needs. */
+function paymentBooking(row: PaymentToCollect) {
+  return {
+    id: row.booking_request_id,
+    request_number: row.request_number,
+    customer_name: row.customer_name,
+    actions: row.actions,
+    deposit_link: row.kind === 'deposit' ? row.link : null,
+  };
+}
+
+function PaymentPill({ kind }: { kind: PaymentToCollect['kind'] }) {
+  return kind === 'deposit' ? (
+    <Pill tone="blue">Deposit due</Pill>
+  ) : (
+    <Pill tone="yellow">Balance due</Pill>
+  );
+}
+
 function PaymentsToCollect() {
+  const phone = usePhone();
   const query = useQuery(bookingQueries.toCollect());
   const rows = query.data?.results ?? [];
+  const empty = rows.length === 0 && (
+    <QueryMessage query={query} empty="No payments to collect." />
+  );
   return (
     <Card
       title="Payments to collect"
       viewAll="/payments"
       headerClass="h-14 border-b border-line pr-3"
     >
-      {rows.length === 0 && (
-        <QueryMessage query={query} empty="No payments to collect." />
+      {phone ? (
+        <>
+          <PhonePayments rows={rows} />
+          {empty}
+        </>
+      ) : (
+        <>
+          {empty}
+          <PaymentList rows={rows} />
+        </>
       )}
-      <ul className="pb-4">
-        {rows.map((row) => (
-          <li
-            key={`${row.booking_request_id}-${row.kind}`}
-            className="flex items-center gap-4 border-b border-line p-4 text-xs last:border-b-0 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-2.5 md:gap-8"
-          >
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="truncate leading-4 font-semibold">
-                {`${row.request_number} · ${row.customer_name}`}
-              </p>
-              <p className="truncate leading-[15px] text-muted">
-                {paymentNote(row)}
-              </p>
-            </div>
-            <div className="flex w-[72px] flex-col gap-0.5">
-              <p className="leading-4 font-semibold">
-                {money(row.amount_cents)}
-              </p>
-              <p className="leading-[15px] text-muted">
-                {row.kind === 'deposit' ? 'Deposit' : 'Balance'}
-              </p>
-            </div>
-            {row.kind === 'deposit' ? (
-              <Pill tone="blue">Deposit due</Pill>
-            ) : (
-              <Pill tone="yellow">Balance due</Pill>
-            )}
-            <div className="flex max-md:col-start-2 max-md:row-start-1 max-md:justify-end">
-              <BookingMenu
-                booking={{
-                  id: row.booking_request_id,
-                  request_number: row.request_number,
-                  customer_name: row.customer_name,
-                  actions: row.actions,
-                  deposit_link: row.kind === 'deposit' ? row.link : null,
-                }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
     </Card>
+  );
+}
+
+function PaymentList({ rows }: { rows: PaymentToCollect[] }) {
+  return (
+    <ul className="pb-4">
+      {rows.map((row) => (
+        <li
+          key={`${row.booking_request_id}-${row.kind}`}
+          className="flex items-center gap-4 border-b border-line p-4 text-xs last:border-b-0 md:gap-8"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="truncate leading-4 font-semibold">
+              {`${row.request_number} · ${row.customer_name}`}
+            </p>
+            <p className="truncate leading-[15px] text-muted">
+              {paymentNote(row)}
+            </p>
+          </div>
+          <div className="flex w-[72px] flex-col gap-0.5">
+            <p className="leading-4 font-semibold">{money(row.amount_cents)}</p>
+            <p className="leading-[15px] text-muted">
+              {row.kind === 'deposit' ? 'Deposit' : 'Balance'}
+            </p>
+          </div>
+          <PaymentPill kind={row.kind} />
+          <div className="flex">
+            <BookingMenu booking={paymentBooking(row)} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A phone's table of payments (Figma Dashboard version 01 – Mobile). */
+function PhonePayments({ rows }: { rows: PaymentToCollect[] }) {
+  return (
+    <PhoneTable
+      columns={[
+        { label: 'Request', width: 112 },
+        { label: 'Amount', width: 121 },
+        { label: 'Status' },
+      ]}
+    >
+      {rows.map((row) => (
+        <PhoneRow key={`${row.booking_request_id}-${row.kind}`}>
+          <PhoneCell>
+            <p className="truncate text-sm leading-5 font-semibold">
+              {row.request_number}
+            </p>
+            <PhoneSub>{row.customer_name}</PhoneSub>
+          </PhoneCell>
+          <PhoneCell>
+            <p className="truncate text-sm leading-5 font-semibold">
+              {money(row.amount_cents)}
+            </p>
+            <PhoneSub>
+              {row.kind === 'deposit' ? 'Deposit' : 'Balance'}
+            </PhoneSub>
+          </PhoneCell>
+          <PhoneCell>
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex min-w-0 flex-col items-start gap-1.5">
+                <PaymentPill kind={row.kind} />
+                <p className="text-[11px] leading-[13px] text-muted">
+                  {paymentNote(row)}
+                </p>
+              </div>
+              <BookingMenu booking={paymentBooking(row)} />
+            </div>
+          </PhoneCell>
+        </PhoneRow>
+      ))}
+    </PhoneTable>
   );
 }
 
@@ -254,9 +335,33 @@ const matchColumns = [
   { label: 'Request', width: 80 },
 ];
 
+/** A phone's names: "Highlight + Raw", "Raw Footage" (Figma Dashboard version 01 – Mobile). */
+function phoneCoverageLabel(row: UpcomingMatch) {
+  const label = coverageLabel(row);
+  if (label === 'HL + RAW') return 'Highlight + Raw';
+  return label === 'Raw footage' ? 'Raw Footage' : label;
+}
+
+function paymentStatus(row: UpcomingMatch) {
+  return row.payment_status === 'paid_in_full'
+    ? 'Paid in full'
+    : 'Deposit paid';
+}
+
 function UpcomingMatches() {
+  const phone = usePhone();
   const query = useQuery(bookingQueries.upcoming());
   const rows = query.data?.results ?? [];
+  const empty = rows.length === 0 && (
+    <QueryMessage query={query} empty="No upcoming matches." />
+  );
+  if (phone)
+    return (
+      <Card title="Upcoming matches" viewAll="/schedule" headerClass="">
+        <PhoneMatches rows={rows} />
+        {empty}
+      </Card>
+    );
   return (
     <Card title="Upcoming matches" viewAll="/schedule" headerClass="h-14 pr-3">
       <div className="px-4 pb-8">
@@ -284,12 +389,65 @@ function UpcomingMatches() {
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && (
-            <QueryMessage query={query} empty="No upcoming matches." />
-          )}
+          {empty}
         </div>
       </div>
     </Card>
+  );
+}
+
+/** A phone's table of matches: the request's number in the last column opens it. */
+function PhoneMatches({ rows }: { rows: UpcomingMatch[] }) {
+  return (
+    <PhoneTable
+      columns={[
+        { label: 'Match time', width: 96 },
+        { label: 'Team · players', width: 137 },
+        { label: 'Coverage' },
+      ]}
+    >
+      {rows.map((row) => (
+        <PhoneRow key={row.id}>
+          <PhoneCell>
+            <p className="truncate text-sm leading-5 font-semibold">
+              {row.time_label}
+            </p>
+            <PhoneSub>{row.day_label}</PhoneSub>
+          </PhoneCell>
+          <PhoneCell>
+            <p className="truncate text-sm leading-5 font-semibold">
+              {[row.team_name, row.age_group].filter(Boolean).join(' · ')}
+            </p>
+            <PhoneSub>
+              {[
+                row.opponent && `vs ${row.opponent}`,
+                row.coverage === 'whole_team'
+                  ? 'Whole team'
+                  : count(row.player_count ?? 0, 'player'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </PhoneSub>
+          </PhoneCell>
+          <PhoneCell>
+            <div className="flex flex-col items-start gap-1">
+              <span className="max-w-full truncate rounded-full bg-canvas px-2 py-[3px] text-[11px] leading-4 font-medium">
+                {phoneCoverageLabel(row)}
+              </span>
+              <PhoneSub>
+                <Link
+                  to={`/booking-requests/${row.booking_request_id}`}
+                  className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+                >
+                  {row.request_number}
+                </Link>
+                {` · ${paymentStatus(row)}`}
+              </PhoneSub>
+            </div>
+          </PhoneCell>
+        </PhoneRow>
+      ))}
+    </PhoneTable>
   );
 }
 
@@ -324,11 +482,7 @@ function MatchRow({ row }: { row: UpcomingMatch }) {
         >
           {row.request_number}
         </Link>
-        <p className="whitespace-nowrap text-muted">
-          {row.payment_status === 'paid_in_full'
-            ? 'Paid in full'
-            : 'Deposit paid'}
-        </p>
+        <p className="whitespace-nowrap text-muted">{paymentStatus(row)}</p>
       </td>
       <td className="py-4 pr-2">{coverageLabel(row)}</td>
     </tr>

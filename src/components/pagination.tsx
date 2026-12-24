@@ -22,6 +22,7 @@ export function Pagination({
   pageSize,
   total,
   noun = 'request',
+  className,
   onChange,
 }: {
   page: number;
@@ -29,14 +30,21 @@ export function Pagination({
   total: number;
   /** What is counted. */
   noun?: string;
+  className?: string;
   onChange: (page: number) => void;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 pb-1">
-      <p className="text-[13px] text-muted">
+    // On a phone the buttons are centred, with the count under them (Figma 02 – Mobile).
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-3 pt-2 pb-1 max-md:flex-col-reverse max-md:justify-center max-md:gap-4',
+        className,
+      )}
+    >
+      <p className="text-[13px] text-muted max-md:text-center">
         {`Showing ${first}–${last} of ${count(total, noun)}`}
       </p>
       <nav aria-label="Pages" className="flex items-center gap-2">

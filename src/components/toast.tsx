@@ -23,8 +23,14 @@ const ToastContext = createContext<(message: string, tone?: Tone) => void>(
  */
 export const useToast = () => use(ToastContext);
 
+const ToastShownContext = createContext(false);
+
+/** Whether a toast is on screen. On a phone the sign-in form moves down under it (Figma 00g – Mobile). */
+export const useToastShown = () => use(ToastShownContext);
+
 /**
- * Figma "Toast": lime, bottom centre, 20px from the bottom. Closes after 4 seconds, or with ✕.
+ * Figma "Toast": lime, bottom centre, 20px from the bottom. On a phone it spans the width, 12px under
+ * the 64px top bar (Figma 00g – Mobile). Closes after 4 seconds, or with ✕.
  * The live region is always there so screen readers announce each new message.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -43,11 +49,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext value={show}>
-      {children}
+      <ToastShownContext value={toast !== null}>{children}</ToastShownContext>
       <output
         aria-live="polite"
         // The strip lets clicks through: Pricing's bar is beside the toast.
-        className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 max-md:top-[76px] max-md:bottom-auto"
       >
         {toast && (
           <div
@@ -68,7 +74,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className="shrink-0"
               />
             )}
-            <p className="text-[13px] font-medium text-ink">{toast.message}</p>
+            <p className="text-[13px] font-medium text-ink max-md:leading-[18px]">
+              {toast.message}
+            </p>
             <button
               type="button"
               onClick={() => setToast(null)}

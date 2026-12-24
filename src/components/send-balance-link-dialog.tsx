@@ -79,7 +79,7 @@ export function SendBalanceLinkDialog({
             ]}
           />
           <fieldset disabled={loading} className="mt-4">
-            <legend className="mb-2 text-[13px] leading-[1.4] font-medium">
+            <legend className="mb-2 text-[13px] leading-[1.4] font-medium max-md:mb-3">
               Send as
             </legend>
             <div className="flex flex-col gap-2">
@@ -87,7 +87,7 @@ export function SendBalanceLinkDialog({
                 <label
                   key={choice.value}
                   className={cn(
-                    'grid cursor-pointer grid-cols-[18px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border p-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink',
+                    'grid cursor-pointer grid-cols-[18px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border p-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink max-md:py-3',
                     choice.value === sendAs ? 'border-ink' : 'border-line',
                   )}
                 >
@@ -99,7 +99,11 @@ export function SendBalanceLinkDialog({
                       setSendAs(choice.value);
                       onEdit();
                     }}
-                    className="mt-px size-[18px] accent-ink outline-none"
+                    className={cn(
+                      'mt-px size-[18px] accent-ink outline-none',
+                      // Figma's empty circle has a light line (12 – Mobile).
+                      'max-md:not-checked:appearance-none max-md:not-checked:rounded-full max-md:not-checked:border max-md:not-checked:border-ink/15',
+                    )}
                   />
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 font-semibold">
                     {choice.label}

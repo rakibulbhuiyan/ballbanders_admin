@@ -158,13 +158,13 @@ function ConfirmPayment({
       <fieldset disabled={loading} className="contents">
         <fieldset
           aria-label="How was it paid?"
-          className="mt-[18px] grid grid-cols-2 gap-1 rounded-full bg-canvas p-1"
+          className="mt-[18px] grid grid-cols-2 gap-1 rounded-full bg-canvas p-1 max-md:mt-[22px]"
         >
           {sources.map(({ value, label }) => (
             <label
               key={value}
               className={cn(
-                'flex h-9 cursor-pointer items-center justify-center rounded-full px-2 text-center text-[13px] leading-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink',
+                'flex h-9 cursor-pointer items-center justify-center rounded-full px-2 text-center text-[13px] leading-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink max-md:h-[38px]',
                 value === source
                   ? 'bg-ink font-semibold text-white'
                   : 'font-medium text-body',
@@ -266,7 +266,7 @@ function StripeLookup({
 
   return (
     <>
-      <form onSubmit={onSubmit} className="mt-4">
+      <form onSubmit={onSubmit} className="mt-4 max-md:mt-[18px]">
         <label
           htmlFor={inputId}
           className="block text-[13px] leading-4 font-medium"
@@ -283,13 +283,16 @@ function StripeLookup({
             placeholder="e.g. pi_3Q…"
             value={reference}
             onChange={(event) => onChange(event.target.value)}
-            className={inputClass}
+            className={cn(inputClass, 'max-md:h-[42px]')}
           />
           <button
             type="submit"
             disabled={checking}
             aria-busy={checking || undefined}
-            className={cn(compactButtonClass.dark, 'h-10 w-[136px]')}
+            className={cn(
+              compactButtonClass.dark,
+              'h-10 w-[136px] max-md:h-[42px]',
+            )}
           >
             Check in Stripe
           </button>
@@ -334,7 +337,7 @@ function CheckResult({
           </p>
           {payment && (
             <DialogRows
-              className="mt-3"
+              className="mt-3 max-md:mt-3.5"
               rows={[
                 [
                   'Amount',
@@ -362,7 +365,7 @@ function CheckResult({
         message={message}
       >
         <DialogRows
-          className="mt-3"
+          className="mt-3 max-md:mt-3.5"
           rows={[
             ['Paid in Stripe', money(paid)],
             missing > 0
@@ -412,13 +415,25 @@ function Problem({
         {title}
       </p>
       {children}
-      <p className="mt-3 text-[13px] leading-4 text-body">{message}</p>
+      {/* On a phone the message is close under the title (Figma 10b – Mobile). */}
+      <p
+        className={cn(
+          'mt-3 text-[13px] leading-4 text-body max-md:leading-[18px]',
+          !children && 'max-md:mt-1.5',
+        )}
+      >
+        {message}
+      </p>
     </div>
   );
 }
 
+// The browser draws Inter a little wider than Figma: a hair tighter, so a line that fits in
+// Figma (14 – Mobile) does not break on a phone.
 const Hint = ({ children }: { children: ReactNode }) => (
-  <p className="mt-4 text-xs leading-[15px] text-body">{children}</p>
+  <p className="mt-4 text-xs leading-[15px] text-body max-md:tracking-[-0.005em]">
+    {children}
+  </p>
 );
 
 type OutsideValue = {
@@ -441,7 +456,7 @@ function OutsideForm({
 }) {
   return (
     <>
-      <div className="mt-4 grid gap-x-3 gap-y-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4">
         <Field label="Amount received *">
           <input
             inputMode="decimal"
@@ -510,8 +525,9 @@ function Field({
   return (
     <label
       className={cn(
-        'block text-[13px] leading-4 font-medium',
-        wide && 'sm:col-span-2',
+        // On a phone the label line is taller (Figma 10d and 14d – Mobile).
+        'block text-[13px] leading-4 font-medium max-md:leading-5',
+        wide && 'col-span-2',
       )}
     >
       {label}
