@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  balanceLinkSent,
   isBooked,
   isPartlyApproved,
   type BookingDetail,
@@ -11,7 +12,9 @@ import {
 import { pricingQueries } from '@/api/pricing';
 import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
 import alertRedIcon from '@/assets/admin/icon-alert-red.svg';
+import checkBlueIcon from '@/assets/admin/icon-check-circle-blue.svg';
 import checkIcon from '@/assets/admin/icon-check-circle-green.svg';
+import clockIcon from '@/assets/admin/icon-clock-blue.svg';
 import usersIcon from '@/assets/admin/icon-users-blue.svg';
 import { cn } from '@/lib/cn';
 import {
@@ -39,7 +42,7 @@ export function RequestBanners({
   if (booking.status === 'approved')
     return <ApprovedBanner booking={booking} />;
   if (booking.status === 'confirmed' && !booking.balance_paid_at)
-    return <DepositReceivedBanner booking={booking} />;
+    return <BalanceDueBanner booking={booking} />;
   if (booking.cancellation)
     return (
       <CancelledBanner booking={booking} cancellation={booking.cancellation} />
@@ -249,11 +252,12 @@ function ApprovedBanner({ booking }: { booking: BookingDetail }) {
   const emailFailed = link.sent_at
     ? ''
     : 'The email failed: copy the link and send it yourself, or resend it. ';
+  // The clock: the time left to pay (Figma 09 – Mobile).
   if (!isPartlyApproved(booking))
     return (
       <Banner
         tone="blue"
-        icon={alertBlueIcon}
+        icon={clockIcon}
         title={`Deposit link ${link.sent_at ? 'sent' : 'not emailed'} · ${timeLeft(link.expires_at)}`}
       >
         {booking.approved_at &&
@@ -291,7 +295,22 @@ function ApprovedBanner({ booking }: { booking: BookingDetail }) {
   );
 }
 
-/** Figma 11 and 22i: confirmed, and the balance is still due. */
+/** Confirmed, and the balance is still due: Figma 13 once the link is out, else 11 and 22i. */
+function BalanceDueBanner({ booking }: { booking: BookingDetail }) {
+  const link = balanceLinkSent(booking);
+  if (!link) return <DepositReceivedBanner booking={booking} />;
+  return (
+    <Banner
+      tone="blue"
+      icon={checkBlueIcon}
+      title={`Balance link sent · ${money(link.amount_cents)}`}
+    >
+      {`Sent to ${booking.customer_email} on ${dateTimeLabel(link.sent_at)}. `}
+      Mark as paid when Stripe or your bank shows the payment.
+    </Banner>
+  );
+}
+
 function DepositReceivedBanner({ booking }: { booking: BookingDetail }) {
   const payment = booking.payments.find(
     ({ kind, needs_refund }) => kind === 'deposit' && !needs_refund,
@@ -316,7 +335,9 @@ function DepositReceivedBanner({ booking }: { booking: BookingDetail }) {
       title={`Deposit received · confirmed by ${by}`}
     >
       {`${recorded}${paidAt ? ` on ${dateTimeLabel(paidAt)}` : ''}. `}
-      {`The ${money(booking.balance_cents)} balance is still due.`}
+      {booking.review_stage === 'revisions_done'
+        ? `Revisions are done, collect the ${money(booking.balance_cents)} balance now.`
+        : `The ${money(booking.balance_cents)} balance is still due.`}
     </Banner>
   );
 }

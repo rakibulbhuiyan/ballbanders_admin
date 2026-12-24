@@ -24,6 +24,13 @@ export const isBooked = (match: BookingMatch) =>
 /** Approved without some of its matches (Figma 05b). */
 export const isPartlyApproved = (booking: BookingDetail) =>
   booking.matches.some((match) => match.unavailable !== null);
+/** The balance link the customer got by email and can still pay (Figma 13). */
+export const balanceLinkSent = (booking: BookingDetail) => {
+  const link = booking.balance_link;
+  return link && !link.is_expired && link.sent_at && !booking.balance_paid_at
+    ? { ...link, sent_at: link.sent_at }
+    : null;
+};
 export type BookingStatus = BookingRow['status'];
 export type BookingAction = BookingRow['actions'][number];
 export type BookingCounts = Ok<'/admin/booking-requests/counts'>;

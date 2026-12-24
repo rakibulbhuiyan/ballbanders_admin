@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useParams } from 'react-router';
 import {
   addNote,
+  balanceLinkSent,
   bookingQueries,
   isBooked,
   isPartlyApproved,
@@ -55,7 +56,8 @@ export function BookingRequestPage() {
     <div className="flex flex-col gap-5 max-md:gap-4">
       <Heading booking={booking} />
       <RequestBanners booking={booking} overlaps={overlaps.data} />
-      <div className="mt-1 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_372px]">
+      {/* On a phone every card is 16px from the next (Figma 09 – Mobile). */}
+      <div className="mt-1 grid items-start gap-4 max-md:mt-0 lg:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Matches booking={booking} overlaps={overlaps.data} />
           <Players booking={booking} />
@@ -816,9 +818,11 @@ function Pricing({ booking }: { booking: BookingDetail }) {
           booking.status !== 'cancelled' && (
             <Fact
               label={
-                pricing.deposit_paid_cents !== null
-                  ? 'Balance due'
-                  : 'Remaining balance'
+                pricing.deposit_paid_cents === null
+                  ? 'Remaining balance'
+                  : balanceLinkSent(booking)
+                    ? 'Balance due · link sent'
+                    : 'Balance due'
               }
             >
               {money(booking.balance_cents)}
@@ -848,9 +852,10 @@ function PricingNote({ booking }: { booking: BookingDetail }) {
     const booked = booking.matches.filter(isBooked).length;
     text = `${matchNames(cancelled)} cancelled${refunded > 0 ? ` and ${money(refunded)} refunded` : ''}. New total ${money(booking.total_cents)} for ${count(booked, 'match', 'matches')}.`;
   } else if (booking.status === 'confirmed' && !booking.balance_paid_at) {
-    // Figma 11
-    text =
-      'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
+    // Figma 13 once the link is out, else 11
+    text = balanceLinkSent(booking)
+      ? 'The final files are delivered after the balance is paid.'
+      : 'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
   } else if (booking.status === 'approved') {
     text = isPartlyApproved(booking)
       ? 'The balance is collected after the review version and revisions.'

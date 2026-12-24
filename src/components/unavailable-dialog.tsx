@@ -97,7 +97,7 @@ export function UnavailableDialog({
           maxLength={1000}
           placeholder="Write Note..."
           onChange={(event) => setNote(event.target.value)}
-          className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink max-md:h-[72px] max-md:text-xs"
+          className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink max-md:h-[72px]"
         />
       </label>
     </Dialog>

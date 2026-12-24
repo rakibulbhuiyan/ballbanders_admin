@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className="shrink-0"
               />
             )}
-            <p className="text-[13px] font-medium text-ink max-md:leading-4">
+            <p className="text-[13px] font-medium text-ink max-md:leading-[18px]">
               {toast.message}
             </p>
             <button
