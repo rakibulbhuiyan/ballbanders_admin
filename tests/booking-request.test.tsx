@@ -757,3 +757,61 @@ it('sends the balance link from the lime button (20b)', async () => {
     { name: send, body: { send_as: 'payment_link' } },
   ]);
 });
+
+const balanceDue = {
+  ...request,
+  status: 'confirmed',
+  deposit_paid_at: '2026-10-22T20:14:00.000Z',
+  review_stage: 'revisions_done',
+  review_stage_label: 'Revisions done',
+  pricing: { ...request.pricing, deposit_paid_cents: request.deposit_cents },
+  balance_link: null,
+  flags: [],
+  actions: ['view', 'send_balance_link', 'confirm_balance', 'edit', 'cancel'],
+};
+
+it('asks for the balance once the revisions are done (11)', async () => {
+  serve(balanceDue);
+  open();
+  expect(
+    await screen.findByText(
+      /Revisions are done, collect the \$1,150 balance now\.$/,
+    ),
+  ).toBeVisible();
+  expect(screen.getByText('Balance due')).toBeVisible();
+});
+
+it('shows the balance link that is out (13)', async () => {
+  serve({
+    ...balanceDue,
+    balance_link: {
+      url: 'https://pay.stripe.com/balance',
+      amount_cents: 115000,
+      expires_at: '2026-10-29T19:20:00.000Z',
+      is_expired: false,
+      sent_at: '2026-10-22T19:20:00.000Z',
+      method: 'payment_link',
+      method_label: 'Stripe payment link',
+    },
+    actions: [
+      'view',
+      'resend_balance_link',
+      'confirm_balance',
+      'edit',
+      'cancel',
+    ],
+  });
+  open();
+  expect(await screen.findByText('Balance link sent · $1,150')).toBeVisible();
+  expect(
+    screen.getByText(
+      /^Sent to sofia\.diaz@email\.com on .+\. Mark as paid when Stripe or your bank shows the payment\.$/,
+    ),
+  ).toBeVisible();
+  expect(screen.getByText('Balance due · link sent')).toBeVisible();
+  expect(
+    screen.getByText(
+      'The final files are delivered after the balance is paid.',
+    ),
+  ).toBeVisible();
+});

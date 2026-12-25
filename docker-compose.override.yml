@@ -7,7 +7,7 @@ services:
     build:
       target: dev
     environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      VITE_API_URL: ${VITE_API_URL:-https://ballbanders.jumatechs.xyz}
       # File changes on a Windows or macOS mount do not reach the container without polling.
       VITE_WATCH_POLLING: 'true'
     ports: !override

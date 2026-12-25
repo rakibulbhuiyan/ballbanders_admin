@@ -22,12 +22,15 @@ import homeIcon from '@/assets/admin/icon-home.svg';
 import inboxActiveIcon from '@/assets/admin/icon-inbox-active.svg';
 import inboxIcon from '@/assets/admin/icon-inbox.svg';
 import logOutIcon from '@/assets/admin/icon-log-out.svg';
+import menuIcon from '@/assets/admin/icon-menu.svg';
 import searchIcon from '@/assets/admin/icon-search.svg';
 import sidebarIcon from '@/assets/admin/icon-sidebar.svg';
 import tagIcon from '@/assets/admin/icon-tag.svg';
+import closeIcon from '@/assets/auth/icon-close.svg';
 import { NotificationBell } from '@/components/notifications';
 import { SEARCH_PLACEHOLDER, SearchDialog } from '@/components/search-dialog';
 import { cn } from '@/lib/cn';
+import { usePhone } from '@/lib/use-phone';
 
 /** A route's `handle`: its name in the breadcrumb. */
 export type Crumb = {
@@ -73,6 +76,8 @@ export function AppShell() {
   // On a phone the sidebar is a menu. It is open on one screen only, so a link closes it.
   const { key } = useLocation();
   const [menuKey, setMenuKey] = useState<string | null>(null);
+  // A phone has the name in the top bar and the breadcrumb above the title (Figma 02 – Mobile).
+  const phone = usePhone();
 
   return (
     <div className="flex min-h-dvh bg-canvas">
@@ -82,16 +87,30 @@ export function AppShell() {
           collapsed ? 'w-[76px]' : 'w-[260px]',
         )}
       >
-        <Sidebar
-          collapsed={collapsed}
-          toggleLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onToggle={() => setCollapsed((value) => !value)}
-        />
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center border-b border-line px-4',
+            collapsed ? 'justify-center' : 'justify-between',
+          )}
+        >
+          {!collapsed && <Brand />}
+          <button
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((value) => !value)}
+            className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <img src={sidebarIcon} alt="" width={20} height={20} />
+          </button>
+        </div>
+        <Sidebar collapsed={collapsed} className="px-4" />
       </aside>
       {menuKey === key && <PhoneMenu onClose={() => setMenuKey(null)} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onOpenMenu={() => setMenuKey(key)} />
+        <TopBar phone={phone} onOpenMenu={() => setMenuKey(key)} />
         <main className="flex-1 px-4 pt-5 pb-8 md:px-5 md:pt-7">
+          {phone && <Breadcrumb phone />}
           <Outlet />
         </main>
       </div>
@@ -99,7 +118,50 @@ export function AppShell() {
   );
 }
 
-/** The sidebar over the screen, for phones. A tap beside it closes it. */
+function Brand() {
+  return <p className="font-display text-xl text-ink">BALLBANDARS</p>;
+}
+
+/** The black circle at the right of a phone's top bar: ☰ opens the menu, ✕ closes it. */
+function MenuButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={open ? 'Close menu' : 'Open menu'}
+      aria-haspopup={open ? undefined : 'dialog'}
+      onClick={onClick}
+      className="grid size-[38px] shrink-0 cursor-pointer place-items-center rounded-full bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+    >
+      {open ? (
+        <img
+          src={closeIcon}
+          alt=""
+          width={20}
+          height={20}
+          className="brightness-0 invert"
+        />
+      ) : (
+        <img src={menuIcon} alt="" width={20} height={20} />
+      )}
+    </button>
+  );
+}
+
+/** A phone's top bar (Figma 01 – Mobile): the name, the bell and the menu button. */
+function PhoneBar({ open, onMenu }: { open: boolean; onMenu: () => void }) {
+  return (
+    // 12px above and below the 38px buttons, then the line: 63px (Figma 08b – Mobile).
+    <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 py-3">
+      <Brand />
+      <div className="flex items-center gap-3">
+        <NotificationBell />
+        <MenuButton open={open} onClick={onMenu} />
+      </div>
+    </div>
+  );
+}
+
+/** The menu over the whole screen, for phones (Figma 01a – Mobile). */
 function PhoneMenu({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -108,37 +170,33 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    // The tap is only a shortcut: Escape and the button close it too.
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
       tabIndex={-1}
       aria-label="Menu"
       onClose={onClose}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      className="m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-white text-ink outline-none backdrop:bg-ink/45"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-white text-ink outline-none open:flex open:flex-col"
     >
-      <div className="flex min-h-full flex-col gap-6 pb-4">
-        <Sidebar
-          collapsed={false}
-          toggleLabel="Close menu"
-          onToggle={onClose}
-        />
-      </div>
+      <PhoneBar open onMenu={onClose} />
+      <Sidebar
+        collapsed={false}
+        phone
+        className="min-h-0 overflow-y-auto px-1 pt-3 pb-6"
+      />
     </dialog>
   );
 }
 
+/** The search, the menu and the signed-in admin: in the sidebar, or the phone's menu. */
 function Sidebar({
   collapsed,
-  toggleLabel,
-  onToggle,
+  phone = false,
+  className,
 }: {
   collapsed: boolean;
-  toggleLabel: string;
-  onToggle: () => void;
+  /** In the phone's menu, whose sides are narrower: the admin lines up with the items. */
+  phone?: boolean;
+  className: string;
 }) {
   const labelClass = collapsed ? 'sr-only' : 'flex-1 truncate';
   // The narrow sidebar shows icons only, so their names move to a tooltip.
@@ -147,26 +205,8 @@ function Sidebar({
   return (
     <>
       <div
-        className={cn(
-          'flex h-16 shrink-0 items-center border-b border-line px-4',
-          collapsed ? 'justify-center' : 'justify-between',
-        )}
+        className={cn('flex flex-1 flex-col justify-between gap-6', className)}
       >
-        {!collapsed && (
-          <p className="font-display text-xl text-ink">BALLBANDARS</p>
-        )}
-        <button
-          type="button"
-          aria-label={toggleLabel}
-          aria-expanded={!collapsed}
-          onClick={onToggle}
-          className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-ink"
-        >
-          <img src={sidebarIcon} alt="" width={20} height={20} />
-        </button>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between gap-6 px-4">
         <div className="flex flex-col gap-4">
           <SearchBox collapsed={collapsed} />
           <nav aria-label="Main" className="flex flex-col gap-6">
@@ -192,7 +232,7 @@ function Sidebar({
         </div>
 
         <div className="flex flex-col gap-2">
-          <Account collapsed={collapsed} />
+          <Account collapsed={collapsed} className={phone ? 'px-3' : ''} />
           <div className="h-px bg-line" />
           <button
             type="button"
@@ -207,6 +247,11 @@ function Sidebar({
       </div>
     </>
   );
+}
+
+/** A phone has the sidebar's search under the title of the Dashboard and Booking requests. */
+export function PhoneSearch() {
+  return usePhone() ? <SearchBox collapsed={false} /> : null;
 }
 
 /** Opens the search pop-up. On a searched list it shows the search (Figma 25c). */
@@ -305,13 +350,19 @@ function SidebarLink({
 }
 
 /** Who is signed in. */
-function Account({ collapsed }: { collapsed: boolean }) {
+function Account({
+  collapsed,
+  className,
+}: {
+  collapsed: boolean;
+  className: string;
+}) {
   const me = useQuery({
     queryKey: ['me'],
     queryFn: () => unwrap(api.GET('/admin/auth/me')),
   });
   return (
-    <div className="flex items-center gap-2.5 py-1.5">
+    <div className={cn('flex items-center gap-2.5 py-1.5', className)}>
       {/* The crop is the design's: the photo is wider than the circle. */}
       <div className="relative size-9 shrink-0 overflow-hidden rounded-full">
         <img
@@ -339,63 +390,78 @@ function Account({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+/** The bar above the screen: the breadcrumb and the bell, or on a phone the name, bell and menu. */
+function TopBar({
+  phone,
+  onOpenMenu,
+}: {
+  phone: boolean;
+  onOpenMenu: () => void;
+}) {
+  if (phone) {
+    return (
+      <header className="sticky top-0 z-20">
+        <PhoneBar open={false} onMenu={onOpenMenu} />
+      </header>
+    );
+  }
+  return (
+    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-ink/12 px-4 md:px-5">
+      {/* Shown below 768px, until the layout above takes over. */}
+      <MenuButton open={false} onClick={onOpenMenu} />
+      <Breadcrumb />
+      <NotificationBell />
+    </header>
+  );
+}
+
+/**
+ * "Dashboard / Booking requests". In the top bar, or on a phone above the title, where a screen
+ * with only one name has none (Figma 01 and 02 – Mobile).
+ */
+function Breadcrumb({ phone = false }: { phone?: boolean }) {
   const crumbs = useMatches().flatMap(({ id, pathname, params, handle }) => {
     if (!handle) return [];
     const { crumb } = handle as Crumb;
     const name = typeof crumb === 'function' ? crumb(params) : crumb;
     return [{ id, pathname, name }];
   });
+  if (phone && crumbs.length < 2) return null;
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-ink/12 px-4 max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-canvas md:px-5">
-      <button
-        type="button"
-        aria-label="Open menu"
-        aria-haspopup="dialog"
-        onClick={onOpenMenu}
-        className="-m-2 shrink-0 cursor-pointer rounded p-2 focus-visible:outline-2 focus-visible:outline-ink md:hidden"
+    <nav
+      aria-label="Breadcrumb"
+      className={phone ? 'mb-[7px]' : 'min-w-0 flex-1'}
+    >
+      <ol
+        className={cn(
+          'flex flex-wrap gap-x-2 leading-[1.4] font-semibold text-muted uppercase',
+          phone ? 'text-[13px] tracking-[-0.26px]' : 'text-sm',
+        )}
       >
-        <img src={sidebarIcon} alt="" width={20} height={20} />
-      </button>
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        {/* A phone has no room for "Dashboard /" in front of every screen. */}
-        <ol className="flex gap-x-2 text-sm leading-[1.4] font-semibold text-muted uppercase md:flex-wrap">
-          {crumbs.map((crumb, index) => (
-            <li
-              key={crumb.id}
-              className={cn(
-                'flex min-w-0 gap-2',
-                index === 0 && crumbs.length > 1 && 'max-md:hidden',
-              )}
-            >
-              {index > 0 && (
-                <span
-                  aria-hidden
-                  className={cn(index === 1 && 'max-md:hidden')}
-                >
-                  /
-                </span>
-              )}
-              {index === crumbs.length - 1 ? (
-                <span aria-current="page" className="truncate text-ink">
-                  {crumb.name}
-                </span>
-              ) : (
-                <Link to={crumb.pathname} className="truncate hover:text-ink">
-                  {crumb.name}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <NotificationBell />
-    </header>
+        {crumbs.map((crumb, index) => (
+          <li key={crumb.id} className="flex min-w-0 gap-2">
+            {index > 0 && <span aria-hidden>/</span>}
+            {index === crumbs.length - 1 ? (
+              <span aria-current="page" className="truncate text-ink">
+                {crumb.name}
+              </span>
+            ) : (
+              <Link to={crumb.pathname} className="truncate hover:text-ink">
+                {crumb.name}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
-/** The title of a screen and the line under it. */
+/**
+ * The title of a screen and the line under it. On a phone, under the breadcrumb, Figma puts 8px
+ * between them (02 – Mobile), and 4px on the Dashboard, which has none (01 – Mobile).
+ */
 export function PageHeading({
   title,
   children,
@@ -404,9 +470,14 @@ export function PageHeading({
   children: ReactNode;
 }) {
   return (
-    <div className="flex max-w-[891px] flex-col gap-1">
-      <h1 className="text-[28px] leading-[1.27] font-semibold">{title}</h1>
-      <p className="text-sm leading-[1.4] text-body">{children}</p>
+    <div className="flex max-w-[891px] flex-col gap-1 max-md:[main>nav+*_&]:gap-2">
+      <h1 className="text-[28px] leading-[1.27] font-semibold max-md:text-2xl max-md:leading-[30px]">
+        {title}
+      </h1>
+      {/* Figma's text box is narrower on a phone, so the lines break where it shows them. */}
+      <p className="text-sm leading-[1.4] text-body max-md:max-w-[330px]">
+        {children}
+      </p>
     </div>
   );
 }
