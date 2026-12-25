@@ -16,8 +16,15 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173. Sign in with an admin from the server. The port is fixed
-because the API only accepts calls from its `ADMIN_WEB_URL`, which is that address for now.
+Open http://localhost:5173 and sign in with an admin from the server. The API only accepts
+calls from its `ADMIN_WEB_URL`, so a local run reaches it only while that is
+`http://localhost:5173`.
+
+## Live
+
+The app runs on Vercel at https://ballbandars.vercel.app. In the Vercel project, set the
+environment variable `VITE_API_URL` to `https://ballbanders.jumatechs.xyz`, then redeploy:
+Vite writes it into the bundle at build time.
 
 ## Run it in Docker
 
