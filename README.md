@@ -7,8 +7,8 @@ React, TypeScript, Vite, Tailwind CSS, React Router and TanStack Query.
 
 ## Run it
 
-You need Node 22.12 or newer, and the API running on `http://localhost:3000`
-(`docker compose up -d` in the backend repo).
+You need Node 22.12 or newer. The app calls the API on the server,
+`https://ballbanders.jumatechs.xyz`, so nothing else has to run.
 
 ```bash
 npm install
@@ -16,12 +16,10 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173. Sign in with an admin from the backend. The port is fixed
-because the API only accepts calls from that address.
+Open http://localhost:5173. Sign in with an admin from the server. The port is fixed
+because the API only accepts calls from its `ADMIN_WEB_URL`, which is that address for now.
 
 ## Run it in Docker
-
-Start the API first (`docker compose up -d` in the backend repo), then here:
 
 ```bash
 docker compose up --build                            # dev server with hot reload
@@ -29,8 +27,8 @@ docker compose -f docker-compose.yml up -d --build   # the production image (ngi
 docker compose down
 ```
 
-Both serve http://localhost:5173, the only origin the API accepts. The API address is
-`VITE_API_URL` (default `http://localhost:3000`). The production image writes it into the
+Both serve http://localhost:5173. The API address is `VITE_API_URL` (default
+`https://ballbanders.jumatechs.xyz`). The production image writes it into the
 bundle at build time, so rebuild after changing it:
 
 ```bash

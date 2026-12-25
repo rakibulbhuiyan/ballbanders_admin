@@ -20,7 +20,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 # ---- build: type-check and bundle to dist/ ----
 FROM deps AS build
 # Vite writes VITE_ values into the bundle, so the API address is fixed at build time.
-ARG VITE_API_URL=http://localhost:3000
+ARG VITE_API_URL=https://ballbanders.jumatechs.xyz
 ENV VITE_API_URL=${VITE_API_URL}
 COPY . .
 RUN npm run build
