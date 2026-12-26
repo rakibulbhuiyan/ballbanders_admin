@@ -249,13 +249,24 @@ function Sidebar({
   );
 }
 
-/** A phone has the sidebar's search under the title of the Dashboard and Booking requests. */
+/**
+ * A phone has the sidebar's search under the title of the Dashboard and Booking requests. Its text
+ * is Figma 25c – Mobile's: the API finds players and clubs too.
+ */
 export function PhoneSearch() {
-  return usePhone() ? <SearchBox collapsed={false} /> : null;
+  return usePhone() ? (
+    <SearchBox collapsed={false} placeholder="ID, name, player or club" />
+  ) : null;
 }
 
 /** Opens the search pop-up. On a searched list it shows the search (Figma 25c). */
-function SearchBox({ collapsed }: { collapsed: boolean }) {
+function SearchBox({
+  collapsed,
+  placeholder = SEARCH_PLACEHOLDER,
+}: {
+  collapsed: boolean;
+  placeholder?: string;
+}) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const applied =
@@ -277,7 +288,7 @@ function SearchBox({ collapsed }: { collapsed: boolean }) {
       >
         <img src={searchIcon} alt="" width={20} height={20} />
         <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>
-          {applied || SEARCH_PLACEHOLDER}
+          {applied || placeholder}
         </span>
       </button>
       {open && (
@@ -429,14 +440,11 @@ function Breadcrumb({ phone = false }: { phone?: boolean }) {
   if (phone && crumbs.length < 2) return null;
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className={phone ? 'mb-[7px]' : 'min-w-0 flex-1'}
-    >
+    <nav aria-label="Breadcrumb" className={phone ? 'mb-2' : 'min-w-0 flex-1'}>
       <ol
         className={cn(
           'flex flex-wrap gap-x-2 leading-[1.4] font-semibold text-muted uppercase',
-          phone ? 'text-[13px] tracking-[-0.26px]' : 'text-sm',
+          phone ? 'text-xs' : 'text-sm',
         )}
       >
         {crumbs.map((crumb, index) => (
@@ -461,21 +469,37 @@ function Breadcrumb({ phone = false }: { phone?: boolean }) {
 /**
  * The title of a screen and the line under it. On a phone, under the breadcrumb, Figma puts 8px
  * between them (02 – Mobile), and 4px on the Dashboard, which has none (01 – Mobile).
+ * `wide`: on a phone the line takes the whole width (Figma 18 to 23 – Mobile). `large`: the title
+ * is as large there as on a desktop (18 – Mobile).
  */
 export function PageHeading({
   title,
+  wide = false,
+  large = false,
   children,
 }: {
   title: string;
+  wide?: boolean;
+  large?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex max-w-[891px] flex-col gap-1 max-md:[main>nav+*_&]:gap-2">
-      <h1 className="text-[28px] leading-[1.27] font-semibold max-md:text-2xl max-md:leading-[30px]">
+      <h1
+        className={cn(
+          'text-[28px] leading-[1.27] font-semibold',
+          !large && 'max-md:text-2xl max-md:leading-[30px]',
+        )}
+      >
         {title}
       </h1>
-      {/* Figma's text box is narrower on a phone, so the lines break where it shows them. */}
-      <p className="text-sm leading-[1.4] text-body max-md:max-w-[330px]">
+      {/* Figma's text box is narrower on some phone screens, so the lines break where it shows them. */}
+      <p
+        className={cn(
+          'text-sm leading-[1.4] text-body',
+          !wide && 'max-md:max-w-[330px]',
+        )}
+      >
         {children}
       </p>
     </div>

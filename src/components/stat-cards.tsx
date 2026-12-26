@@ -15,6 +15,7 @@ export function StatCards({
   stats,
   isError,
   phoneStack = false,
+  phoneGrid = false,
   className,
 }: {
   stats: Stat[];
@@ -24,6 +25,8 @@ export function StatCards({
    * across both, its value on the right (Figma Dashboard version 01 – Mobile).
    */
   phoneStack?: boolean;
+  /** On a phone: every card has the icon over the text (Figma 20 – Mobile). */
+  phoneGrid?: boolean;
   /** The grid's columns. */
   className: string;
 }) {
@@ -34,15 +37,17 @@ export function StatCards({
           key={stat.label}
           className={cn(
             'group flex items-center gap-4 rounded-2xl bg-white p-4',
-            phoneStack
-              ? 'max-md:flex-col max-md:text-center max-md:last:col-span-2 max-md:last:flex-row max-md:last:p-3.5 max-md:last:text-left'
-              : 'max-md:gap-3 max-md:p-3',
+            phoneGrid
+              ? 'max-md:flex-col max-md:px-3.5 max-md:text-center'
+              : phoneStack
+                ? 'max-md:flex-col max-md:text-center max-md:last:col-span-2 max-md:last:flex-row max-md:last:p-3.5 max-md:last:text-left'
+                : 'max-md:gap-3 max-md:p-3',
           )}
         >
           <span
             className={cn(
               'grid size-[46px] shrink-0 place-items-center rounded-full',
-              phoneStack && 'max-md:size-9',
+              (phoneStack || phoneGrid) && 'max-md:size-9',
               stat.tint,
             )}
           >
@@ -59,6 +64,7 @@ export function StatCards({
               className={cn(
                 'text-sm leading-[18px] font-medium text-body',
                 phoneStack && 'max-md:text-[13px] max-md:leading-5',
+                phoneGrid && 'max-md:text-[13px]',
               )}
             >
               {stat.label}
@@ -66,7 +72,7 @@ export function StatCards({
             <dd
               className={cn(
                 'text-lg leading-[22px] font-semibold',
-                phoneStack && 'max-md:text-xl max-md:leading-6',
+                (phoneStack || phoneGrid) && 'max-md:text-xl max-md:leading-6',
               )}
             >
               {stat.value ?? (isError ? '–' : '…')}

@@ -1,4 +1,11 @@
-import { createContext, use, useId, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useId,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { bookingsKey } from '@/api/bookings';
 import { ApiError, errorMessage } from '@/api/errors';
@@ -14,11 +21,14 @@ import {
 } from '@/api/pricing';
 import { PageHeading } from '@/components/app-shell';
 import { compactButtonClass } from '@/components/button';
+import { ChangeBar } from '@/components/change-bar';
+import { FilterChips } from '@/components/filter-chips';
 import { QueryMessage } from '@/components/query-message';
 import { Switch } from '@/components/switch';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
 import { money, parseMoney } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 import { useSettled } from '@/lib/use-settled';
 
 const description =
@@ -52,11 +62,13 @@ export function PricingPage() {
   );
 }
 
-/** The title, and the buttons on its right. */
+/** The title, and the buttons on its right. A phone has them at the bottom of the page. */
 const Heading = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-    <PageHeading title="Pricing & rules">{description}</PageHeading>
-    <div className="flex gap-2">{children}</div>
+  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 max-md:pb-2">
+    <PageHeading title="Pricing & rules" wide>
+      {description}
+    </PageHeading>
+    <div className="flex gap-2 max-md:hidden">{children}</div>
   </div>
 );
 
@@ -84,6 +96,7 @@ function PricingForm({
   published: Pricing;
   onDone: () => void;
 }) {
+  const phone = usePhone();
   const toast = useToast();
   const queryClient = useQueryClient();
   // With the prices the admin started from: the API refuses to publish over someone else's.
@@ -164,7 +177,7 @@ function PricingForm({
     <FormContext value={form}>
       {/* Room under the last card for the bar. */}
       <div
-        className={cn('flex flex-col gap-4', isChanged && 'pb-20 max-sm:pb-36')}
+        className={cn('flex flex-col gap-4', isChanged && 'pb-20 max-md:pb-28')}
       >
         <Heading>
           {/* Not while something needs fixing (Figma 21c): the bar has Cancel. */}
@@ -180,6 +193,7 @@ function PricingForm({
           )}
           {save}
         </Heading>
+        {phone && <SectionTabs />}
         {/* Nothing can be changed while it is being published. */}
         <fieldset
           disabled={publish.isPending}
@@ -192,11 +206,26 @@ function PricingForm({
             <RuleCards />
           </div>
         </fieldset>
+        {/* Once something changes, the bar has it (Figma 21 v3 and v3a – Mobile). */}
+        {phone && !isChanged && (
+          <button
+            type="button"
+            disabled
+            className={cn(
+              compactButtonClass.publish,
+              'h-11 w-fit disabled:text-ink!',
+            )}
+          >
+            Save & publish
+          </button>
+        )}
       </div>
       {isChanged && (
         <ChangeBar
-          result={result}
-          error={isOutOfDate ? publish.error : (check.error ?? publish.error)}
+          {...changeText(
+            result,
+            isOutOfDate ? publish.error : (check.error ?? publish.error),
+          )}
           action={
             isOutOfDate ? (
               <button
@@ -223,7 +252,7 @@ function PricingForm({
               save
             )
           }
-          isPublishing={publish.isPending}
+          isSaving={publish.isPending}
           onCancel={onDone}
         />
       )}
@@ -231,62 +260,89 @@ function PricingForm({
   );
 }
 
-/** Figma 21a, and 21c when something needs fixing. Dark, at the bottom of the window. */
-function ChangeBar({
-  result,
-  error,
-  action,
-  isPublishing,
-  onCancel,
-}: {
-  result?: PricingCheck;
+/** What the bar says (Figma 21a), and what needs fixing (21c). */
+function changeText(
+  result: PricingCheck | undefined,
   /** A call failed, or someone else has published. */
-  error: Error | null;
-  action: ReactNode;
-  isPublishing: boolean;
-  onCancel: () => void;
-}) {
-  const summary = error
-    ? 'Not published'
-    : (result?.error_summary ?? result?.change_summary ?? 'Unsaved changes');
-  const detail = error
-    ? errorMessage(error)
-    : result?.error_summary
-      ? result.error_detail
-      : result?.change_detail;
-  return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
-      <section
-        aria-label="Unsaved changes"
-        className="pointer-events-auto flex w-[560px] max-w-full flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl bg-ink py-2.5 pr-2.5 pl-5 text-white shadow-[0_8px_24px_-8px_#12120e66] max-sm:pr-5 max-sm:pb-4"
-      >
-        <output className="block min-w-0 flex-1 basis-48">
-          <span className="block text-sm leading-[18px] font-semibold">
-            {summary}
-          </span>
-          {detail && (
-            <span className="mt-0.5 block text-xs leading-4 text-white/60">
-              {detail}
-            </span>
-          )}
-        </output>
-        <div className="flex gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          <button
-            type="button"
-            disabled={isPublishing}
-            onClick={onCancel}
-            className={compactButtonClass.onDark}
-          >
-            Cancel
-          </button>
-          {action}
-        </div>
-      </section>
-    </div>
-  );
+  error: Error | null,
+) {
+  if (error) return { summary: 'Not published', detail: errorMessage(error) };
+  if (result?.error_summary)
+    return { summary: result.error_summary, detail: result.error_detail };
+  return {
+    summary: result?.change_summary ?? 'Unsaved changes',
+    detail: result?.change_detail,
+  };
 }
 
 // ---- The cards ----
+
+/** The titles of the cards, and their names on a phone's tabs. */
+const sections = [
+  { value: 'Individual services', label: 'Individual services' },
+  { value: 'Group rates · Player Highlights', label: 'Group rates' },
+  { value: 'Team Coverage & add-ons', label: 'Team Coverage & add-ons' },
+  { value: 'Deposits', label: 'Deposits' },
+  { value: 'Conflict check', label: 'Conflict check' },
+] as const;
+type Section = (typeof sections)[number]['value'];
+
+const findSection = (title: Section) =>
+  document.querySelector(`[data-section="${title}"]`);
+
+/** The top bar and the tabs, which stay on screen, with the space under them. */
+const TABS_END = 63 + 46 + 16;
+
+/**
+ * Figma 21 v3 – Mobile: a tab for every card. They stay under the top bar, and the card that is
+ * being read is the chosen one.
+ */
+function SectionTabs() {
+  const [active, setActive] = useState<Section>(sections[0].value);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const atEnd =
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 2;
+      const read = sections.filter(({ value }) => {
+        const top = findSection(value)?.getBoundingClientRect().top;
+        return top !== undefined && top <= TABS_END + 8;
+      });
+      // The last card is too short to reach the tabs.
+      const last = atEnd ? sections.at(-1) : read.at(-1);
+      setActive((last ?? sections[0]).value);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // The row scrolls sideways: keep the chosen tab in it.
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const tab = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const list = tab?.parentElement;
+    if (tab && list)
+      list.scrollLeft =
+        tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+  }, [row, active]);
+
+  return (
+    <div
+      ref={setRow}
+      className="sticky top-[63px] z-10 -mx-3 overflow-hidden rounded-t-2xl bg-white pt-1.5"
+    >
+      <FilterChips
+        label="Go to a section"
+        options={[...sections]}
+        active={active}
+        onChange={(title) => findSection(title)?.scrollIntoView()}
+        phoneTabs
+      />
+    </div>
+  );
+}
 
 const ageGroups = ['U13', 'U14', 'U15', 'U16', 'U17', 'U18/19'];
 
@@ -325,6 +381,7 @@ function ServiceCards() {
         title="Group rates · Player Highlights"
         description="Worked out per match, from the players booked in that match"
         columns={['Players in the same match', 'Price per player', 'Example']}
+        phoneColumns={['Players in the same match', 'Price per player']}
       >
         {/* Read only: it is the Player Highlights price (Figma 21 v3c). */}
         <RateRow
@@ -451,9 +508,15 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="rounded-2xl bg-white p-4">
-      <h2 className="text-lg leading-6 font-semibold">{title}</h2>
-      <p className="mt-0.5 mb-3.5 text-[13px] leading-4 text-muted">
+    <section
+      aria-label={title}
+      data-section={title}
+      className="rounded-2xl bg-white p-4 max-md:-mx-3 max-md:scroll-mt-[125px] max-md:px-3"
+    >
+      <h2 className="text-lg leading-6 font-semibold max-md:leading-[22px]">
+        {title}
+      </h2>
+      <p className="mt-0.5 mb-3.5 text-[13px] leading-4 text-muted max-md:mb-4 max-md:leading-[18px]">
         {description}
       </p>
       {children}
@@ -461,30 +524,42 @@ function Card({
   );
 }
 
+/**
+ * On a phone the columns are closer together (Figma 21 v3 – Mobile), and a table without switches
+ * has two: the example is under the name.
+ */
 function PriceTable({
-  columns,
+  columns: allColumns,
+  phoneColumns = allColumns,
   children,
   ...card
 }: {
   title: string;
   description: string;
   columns: string[];
+  phoneColumns?: string[];
   children: ReactNode;
 }) {
+  const columns = usePhone() ? phoneColumns : allColumns;
   return (
     <Card {...card}>
       <div className="overflow-hidden rounded-xl border border-line">
-        <table className="table-cards w-full table-fixed text-left text-sm leading-[18px] [--card-columns:minmax(0,1fr)]">
+        <table className="w-full table-fixed text-left text-sm leading-[18px]">
           {/* The price and the last column as in Figma; the name takes the rest. */}
           <colgroup>
             <col />
-            <col className="w-[163px]" />
-            <col className="w-[153px]" />
+            <col className="w-[163px] max-md:w-36 max-[22.4rem]:w-28" />
+            {columns.length > 2 && (
+              <col className="w-[153px] max-md:w-[68px]" />
+            )}
           </colgroup>
-          <thead className="h-10 bg-canvas text-xs leading-[1.32] tracking-[-0.06px] text-body">
+          <thead className="h-10 bg-canvas text-xs leading-[1.32] tracking-[-0.06px] text-body max-md:h-auto max-md:leading-[15px] max-md:tracking-normal">
             <tr>
               {columns.map((column) => (
-                <th key={column} className="px-4 font-medium">
+                <th
+                  key={column}
+                  className="px-4 font-medium max-md:py-2.5 max-md:pr-3 max-md:pl-0 max-md:first:pl-3 max-md:nth-3:text-center"
+                >
                   {column}
                 </th>
               ))}
@@ -502,35 +577,43 @@ function RowName({
   name,
   about,
   hint,
+  children,
 }: {
   name: string;
   about?: string;
   hint?: { id: string; text: string };
+  children?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 text-sm leading-[18px] font-semibold">
+    <div className="min-w-0 text-sm leading-[18px] font-semibold max-md:leading-5">
       {name}
       {hint ? (
         <span
           id={hint.id}
-          className="mt-0.5 block text-xs leading-4 font-medium text-danger"
+          className="mt-0.5 block text-xs leading-4 font-medium text-danger max-md:leading-[15px]"
         >
           {hint.text}
         </span>
       ) : (
         about && (
-          <span className="mt-0.5 block text-xs leading-4 font-normal text-muted">
+          <span
+            className={cn(
+              'mt-0.5 block text-xs leading-4 font-normal max-md:leading-[15px]',
+              // Darker over an example (Figma 21 v3 – Mobile).
+              children ? 'text-body' : 'text-muted',
+            )}
+          >
             {about}
           </span>
         )
       )}
+      {children}
     </div>
   );
 }
 
-/** `label` is the name of the column, for the phone. */
-const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
-  <td data-label={label} className="px-4 py-3">
+const Cell = ({ children }: { children: ReactNode }) => (
+  <td className="px-4 py-3 max-md:pr-3 max-md:pl-0 max-md:nth-3:text-center">
     {children}
   </td>
 );
@@ -565,10 +648,10 @@ function ItemRow({
   const shown = `${path}.show_on_website`;
   return (
     <tr className="h-[59px] border-t border-line">
-      <td className="py-3 pr-2 pl-4">
+      <td className="py-3 pr-2 pl-4 max-md:px-3">
         <RowName name={name} about={about} hint={hint} />
       </td>
-      <Cell label="Price">
+      <Cell>
         {isIncluded ? (
           <span className="text-[13px] text-muted">Included</span>
         ) : (
@@ -581,7 +664,7 @@ function ItemRow({
           />
         )}
       </Cell>
-      <Cell label="Show on website">
+      <Cell>
         <Switch
           label={`Show ${name} on the website`}
           checked={valueOf(shown) === true}
@@ -607,14 +690,31 @@ function RateRow({
   /** Shows a price that is changed elsewhere. */
   readOnly?: boolean;
 }) {
+  const phone = usePhone();
   const hint = useHint(path);
   const rate = parseMoney(String(useForm().valueOf(path)));
+  const example = hint ? (
+    <span
+      id={hint.id}
+      className="block text-[13px] leading-4 font-medium text-danger max-md:mt-0.5 max-md:leading-[18px] max-md:font-normal"
+    >
+      {hint.text}
+    </span>
+  ) : (
+    <span className="block text-[13px] leading-4 font-normal text-body max-md:mt-0.5 max-md:leading-[18px]">
+      {rate === null
+        ? '—'
+        : `${players} × ${money(rate)} = ${money(rate * players)}`}
+    </span>
+  );
   return (
     <tr className="h-[59px] border-t border-line">
-      <td className="py-3 pr-2 pl-4">
-        <RowName name={name} about={about} />
+      <td className="py-3 pr-2 pl-4 max-md:px-3">
+        <RowName name={name} about={about}>
+          {phone && example}
+        </RowName>
       </td>
-      <Cell label="Price per player">
+      <Cell>
         <ValueInput
           path={path}
           label={`${name} rate`}
@@ -622,22 +722,7 @@ function RateRow({
           readOnly={readOnly}
         />
       </Cell>
-      <Cell label="Example">
-        {hint ? (
-          <span
-            id={hint.id}
-            className="text-[13px] leading-4 font-medium text-danger"
-          >
-            {hint.text}
-          </span>
-        ) : (
-          <span className="text-[13px] leading-4 text-body">
-            {rate === null
-              ? '—'
-              : `${players} × ${money(rate)} = ${money(rate * players)}`}
-          </span>
-        )}
-      </Cell>
+      {!phone && <Cell>{example}</Cell>}
     </tr>
   );
 }
@@ -657,7 +742,7 @@ function RuleRow({
 }) {
   const hint = useHint(path);
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3">
+    <div className="flex items-center justify-between gap-4 px-4 py-3 max-md:gap-3 max-md:px-3">
       <RowName {...name} hint={hint} />
       <ValueInput
         path={path}
@@ -665,7 +750,7 @@ function RuleRow({
         prefix={path.endsWith('_cents') ? '$' : undefined}
         unit={unit}
         describedBy={hint?.id}
-        className="w-[130px]"
+        className="w-[130px] max-md:w-[132px] max-[22.4rem]:w-[100px]"
       />
     </div>
   );
@@ -682,7 +767,7 @@ function ValueInput({
   unit,
   describedBy,
   readOnly = false,
-  className = 'w-[140px]',
+  className = 'w-[140px] max-md:w-[132px] max-[22.4rem]:w-[100px]',
 }: {
   path: string;
   label: string;
@@ -703,17 +788,20 @@ function ValueInput({
       className={cn(
         'flex h-9 shrink-0 items-center rounded-lg border text-sm leading-[18px] font-semibold focus-within:border-ink',
         readOnly
-          ? 'border-line bg-canvas font-medium text-muted'
+          ? 'border-line bg-canvas font-medium text-muted max-md:bg-white max-md:font-semibold max-md:text-ink max-md:opacity-50'
           : describedBy
-            ? 'border-danger/50 bg-danger-bg'
+            ? 'border-danger/50 bg-danger-bg max-md:border-danger'
             : isEdited(path)
-              ? 'border-green/60 bg-green-bg'
+              ? 'border-green/60 bg-green-bg max-md:border-green'
               : 'border-line bg-white',
         className,
       )}
     >
       {prefix && (
-        <span aria-hidden className="shrink-0 pl-3.5">
+        <span
+          aria-hidden
+          className="shrink-0 pl-3.5 max-md:pl-3 max-md:font-medium"
+        >
           {prefix}
         </span>
       )}
@@ -736,14 +824,14 @@ function ValueInput({
             change(path, dollars(cents));
         }}
         className={cn(
-          'h-full w-full min-w-0 bg-transparent pr-2 outline-none',
-          prefix ? 'pl-2' : 'pl-3.5',
+          'h-full w-full min-w-0 bg-transparent pr-2 outline-none max-md:pr-1.5',
+          prefix ? 'pl-2 max-md:pl-1.5' : 'pl-3.5 max-md:pl-3',
         )}
       />
       {unit && (
         <span
           aria-hidden
-          className="shrink-0 pr-3.5 text-xs font-normal whitespace-nowrap text-muted"
+          className="shrink-0 pr-3.5 text-xs font-normal whitespace-nowrap text-muted max-md:pr-3 max-md:font-medium"
         >
           {unit}
         </span>

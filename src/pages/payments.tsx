@@ -8,11 +8,19 @@ import {
   type PaymentTab,
 } from '@/api/payments';
 import searchIcon from '@/assets/admin/icon-search.svg';
+import closeIcon from '@/assets/auth/icon-close.svg';
 import calendarIcon from '@/assets/admin/stat-calendar.svg';
 import cardIcon from '@/assets/admin/stat-card.svg';
 import checkIcon from '@/assets/admin/stat-check.svg';
+import inboxIcon from '@/assets/admin/stat-inbox.svg';
 import { PageHeading } from '@/components/app-shell';
 import { BookingMenu } from '@/components/booking-menu';
+import {
+  PhoneCell,
+  PhoneRow,
+  PhoneSub,
+  PhoneTable,
+} from '@/components/booking-table';
 import { FilterChips } from '@/components/filter-chips';
 import { Pagination } from '@/components/pagination';
 import { PaymentPill } from '@/components/pill';
@@ -20,6 +28,7 @@ import { QueryMessage } from '@/components/query-message';
 import { StatCards } from '@/components/stat-cards';
 import { cn } from '@/lib/cn';
 import { money, shortDate } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 /** As in the design. */
 const PAGE_SIZE = 6;
@@ -38,6 +47,7 @@ function toParams(search: string, tab: PaymentTab, page: number) {
  * complete. The search, tab and page are in the address, so Back and reload keep them.
  */
 export function PaymentsPage() {
+  const phone = usePhone();
   const [params, setParams] = useSearchParams();
   const search = params.get('search')?.trim() ?? '';
   const tab: PaymentTab =
@@ -61,26 +71,41 @@ export function PaymentsPage() {
   }, [pastTheEnd, search, tab, lastPage, setParams]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeading title="Payments">
-        Deposits and balances of every booking. Stripe confirms payments by
-        itself; record one here only when it didn’t.
+    <div className="flex flex-col gap-4 max-md:gap-6">
+      <PageHeading title="Payments" wide>
+        {phone
+          ? 'Deposits are paid through Stripe. Collect each balance after the review version and agreed revisions, before the final file.'
+          : 'Deposits and balances of every booking. Stripe confirms payments by itself; record one here only when it didn’t.'}
       </PageHeading>
       <Summary />
-      <section className="rounded-2xl bg-white">
-        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2">
+      <section className="rounded-2xl bg-white max-md:-mx-3 max-md:overflow-hidden">
+        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2 max-md:min-h-0 max-md:border-b-0 max-md:px-3 max-md:pt-3 max-md:pb-3.5">
           <h2 className="min-w-0 flex-1 text-lg leading-[1.45] font-semibold wrap-anywhere">
             {search ? `Results for “${search}”` : 'All payments'}
           </h2>
-          <SearchField
-            value={search}
-            // Typing is one step in the history, not one per letter.
-            onChange={(next) =>
-              setParams(toParams(next, tab, 1), { replace: true })
-            }
-          />
+          {/* A phone has no search field here (Figma 20 – Mobile), only a way out of a search. */}
+          {!phone ? (
+            <SearchField
+              value={search}
+              // Typing is one step in the history, not one per letter.
+              onChange={(next) =>
+                setParams(toParams(next, tab, 1), { replace: true })
+              }
+            />
+          ) : (
+            search && (
+              <button
+                type="button"
+                onClick={() => setParams(toParams('', tab, 1))}
+                className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-canvas pr-3 pl-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                Clear search
+                <img src={closeIcon} alt="" width={16} height={16} />
+              </button>
+            )
+          )}
         </div>
-        <div className="flex flex-col gap-4 p-4 pb-6">
+        <div className="flex flex-col gap-4 p-4 pb-6 max-md:gap-3 max-md:p-0">
           <FilterChips
             label="Filter payments"
             options={PAYMENT_TABS.map(({ value, label }) => ({
@@ -89,6 +114,7 @@ export function PaymentsPage() {
             }))}
             active={tab}
             onChange={(next) => setParams(toParams(search, next, 1))}
+            phoneTabs
           />
           <PaymentTable
             query={list}
@@ -102,6 +128,7 @@ export function PaymentsPage() {
               pageSize={PAGE_SIZE}
               total={total}
               noun="payment"
+              className="max-md:-mt-3 max-md:gap-3! max-md:border-t max-md:border-line max-md:px-3 max-md:pt-6 max-md:pb-6"
               onChange={(next) => setParams(toParams(search, tab, next))}
             />
           )}
@@ -112,16 +139,19 @@ export function PaymentsPage() {
 }
 
 function Summary() {
+  const phone = usePhone();
   const { data, isError } = useQuery(paymentQueries.summary());
   return (
     <StatCards
       isError={isError}
+      phoneGrid
       className="grid-cols-2 lg:grid-cols-4"
       stats={[
         {
           label: 'Deposits due',
-          icon: cardIcon,
-          tint: 'bg-[#ea403814]',
+          // Another icon on a phone (Figma 20 – Mobile).
+          icon: phone ? inboxIcon : cardIcon,
+          tint: phone ? 'bg-[#3b82f614]' : 'bg-[#ea403814]',
           value: data && money(data.deposits_due_cents),
         },
         {
@@ -213,7 +243,30 @@ function PaymentTable({
   query: UseQueryResult<{ results: PaymentRow[] }>;
   empty: string;
 }) {
+  const phone = usePhone();
   const rows = query.data?.results ?? [];
+  if (phone)
+    return (
+      <div>
+        <PhoneTable
+          aria-busy={query.isPlaceholderData || undefined}
+          className={cn(
+            'transition-opacity',
+            query.isPlaceholderData && 'opacity-60',
+          )}
+          columns={[
+            { label: 'Request', width: 100 },
+            { label: 'Balance · deposit' },
+            { label: 'Status', width: 138 },
+          ]}
+        >
+          {rows.map((row) => (
+            <PhonePaymentRow key={row.booking_request_id} row={row} />
+          ))}
+        </PhoneTable>
+        {rows.length === 0 && <QueryMessage query={query} empty={empty} />}
+      </div>
+    );
   return (
     <div className="overflow-x-auto rounded-xl border border-line">
       <table
@@ -286,18 +339,57 @@ function Row({ row }: { row: PaymentRow }) {
       </td>
       <td className="py-3 pr-4 max-md:col-start-2 max-md:row-start-1">
         <div className="flex justify-end">
-          <BookingMenu
-            booking={{
-              id: row.booking_request_id,
-              request_number: row.request_number,
-              customer_name: row.customer_name,
-              actions: row.actions,
-              deposit_link: row.deposit.link,
-            }}
-          />
+          <PaymentMenu row={row} />
         </div>
       </td>
     </tr>
+  );
+}
+
+function PaymentMenu({ row }: { row: PaymentRow }) {
+  return (
+    <BookingMenu
+      booking={{
+        id: row.booking_request_id,
+        request_number: row.request_number,
+        customer_name: row.customer_name,
+        actions: row.actions,
+        deposit_link: row.deposit.link,
+      }}
+    />
+  );
+}
+
+/** A phone's row (Figma 20 – Mobile): the balance, and under it the deposit. */
+function PhonePaymentRow({ row }: { row: PaymentRow }) {
+  return (
+    <PhoneRow>
+      <PhoneCell>
+        <Link
+          to={`/booking-requests/${row.booking_request_id}`}
+          className="mb-0.5 block truncate text-sm leading-5 font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+        >
+          {row.request_number}
+        </Link>
+        <PhoneSub>{row.customer_name}</PhoneSub>
+      </PhoneCell>
+      <PhoneCell>
+        <p className="text-sm leading-5 font-semibold">
+          {money(row.balance.amount_cents)}
+        </p>
+        <p className="mt-0.5 text-xs leading-4 text-muted">
+          {[`Deposit ${money(row.deposit.amount_cents)}`, row.deposit.label]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </PhoneCell>
+      <PhoneCell>
+        <div className="flex items-center justify-between gap-1">
+          <PaymentPill payment={row} />
+          <PaymentMenu row={row} />
+        </div>
+      </PhoneCell>
+    </PhoneRow>
   );
 }
 

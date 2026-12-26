@@ -13,9 +13,12 @@ import { cn } from '@/lib/cn';
 
 // The parts of the New booking and Edit booking drawers (Figma 22a and 22e).
 
-/** For `Drawer`: these two have other sizes than the one of the events (Figma 19b). */
+/**
+ * For `Drawer`: these two have other sizes than the one of the events (Figma 19b). A phone has
+ * fields of 42px (22a and 22e – Mobile).
+ */
 export const bookingDrawerClass =
-  '[--drawer-header:63px] [--drawer-end:24px] [--field-height:39px] [--field-label-leading:16px]';
+  '[--drawer-header:63px] [--drawer-end:24px] [--field-height:39px] [--field-label-leading:16px] max-md:[--field-height:42px] max-md:[--field-label-leading:18px]';
 
 /**
  * Moves the focus to the first field of a part (a match, a player) that the admin has just added
@@ -219,7 +222,7 @@ export function NoteField({
           onChange={({ target }) => onChange(target.value)}
           className={cn(
             inputClass,
-            'field-sizing-content h-auto! max-h-48 min-h-[72px] resize-none py-2.5 leading-[17px]',
+            'field-sizing-content h-auto! max-h-48 min-h-[72px] resize-none py-2.5 leading-[17px] max-md:leading-5 max-md:placeholder:text-sm max-md:placeholder:text-[#999994]',
           )}
         />
       )}
@@ -227,9 +230,19 @@ export function NoteField({
   );
 }
 
-/** Two fields side by side. */
-export const Pair = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-2 gap-3">{children}</div>
+/** Two fields side by side. `stacked`: on a phone, one under the other. */
+export const Pair = ({
+  stacked = false,
+  children,
+}: {
+  stacked?: boolean;
+  children: ReactNode;
+}) => (
+  <div
+    className={cn('grid grid-cols-2 gap-3', stacked && 'max-md:grid-cols-1')}
+  >
+    {children}
+  </div>
 );
 
 /** A title with its fields. */
@@ -262,7 +275,9 @@ export function FormSection({
         <Title
           className={cn(
             'font-semibold',
-            small ? 'text-[13px] leading-4' : 'text-sm leading-[17px]',
+            small
+              ? 'text-[13px] leading-4 max-md:leading-[18px] max-md:font-medium max-md:text-muted'
+              : 'text-sm leading-[17px] max-md:leading-5',
           )}
         >
           {title}
@@ -291,7 +306,11 @@ export function CardButton({
       type="button"
       aria-label={`${action} ${of}`}
       onClick={onClick}
-      className={cn(compactButtonClass.small, 'px-3.5!', className)}
+      className={cn(
+        compactButtonClass.small,
+        'px-3.5! max-md:py-[7px] max-md:leading-4.5 max-md:font-semibold',
+        className,
+      )}
     >
       {action}
     </button>
@@ -316,13 +335,28 @@ export function SavedCard({
   onRemove?: () => void;
 }) {
   return (
-    <section aria-label={title} className="rounded-xl border border-line">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <h3 className="text-sm leading-[17px] font-semibold">{title}</h3>
+    <section
+      aria-label={title}
+      className="rounded-xl border border-line max-md:rounded-[10px] max-md:border-[#e3e3de]"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 max-md:border-[#ebebe5]">
+        <h3 className="text-sm leading-[17px] font-semibold max-md:leading-5">
+          {title}
+        </h3>
         <div className="flex gap-2">
-          <CardButton action="Edit" of={title} onClick={onEdit} />
+          <CardButton
+            action="Edit"
+            of={title}
+            onClick={onEdit}
+            className="max-md:border-[#d9d9d4]"
+          />
           {onRemove && (
-            <CardButton action="Remove" of={title} onClick={onRemove} />
+            <CardButton
+              action="Remove"
+              of={title}
+              onClick={onRemove}
+              className="max-md:border-[#d9d9d4] max-md:text-danger"
+            />
           )}
         </div>
       </div>
@@ -334,10 +368,10 @@ export function SavedCard({
       >
         {facts.map(({ label, value, wide }) => (
           <div key={label} className={cn('min-w-0', wide && 'col-span-2')}>
-            <dt className="text-[11px] leading-[13px] font-medium tracking-[0.38px] text-muted uppercase">
+            <dt className="text-[11px] leading-[13px] font-medium tracking-[0.38px] text-muted uppercase max-md:tracking-[0.44px] max-md:text-[#73736e]">
               {label}
             </dt>
-            <dd className="mt-1 text-sm leading-5 font-medium wrap-anywhere">
+            <dd className="mt-1 text-sm leading-5 font-medium wrap-anywhere max-md:font-normal">
               {value}
             </dd>
           </div>
@@ -347,25 +381,31 @@ export function SavedCard({
   );
 }
 
-/** "+ Add another player" */
+/** "+ Add another player". On a phone the circle is an outline (Figma 22e – Mobile). */
 export function AddButton({
   label,
   onClick,
+  className,
 }: {
   label: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-fit cursor-pointer items-center gap-2.5 rounded-full text-sm leading-[17px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className={cn(
+        'flex w-fit cursor-pointer items-center gap-2.5 rounded-full text-sm leading-[17px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-md:leading-5 max-md:font-semibold',
+        className,
+      )}
     >
       <span
         aria-hidden
-        className="grid size-7 place-items-center rounded-full bg-lime text-xl leading-none font-normal"
+        className="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-xl leading-none font-normal max-md:border-[1.25px] max-md:border-ink max-md:bg-transparent"
       >
-        +
+        <span className="max-md:hidden">+</span>
+        <span className="relative size-3 before:absolute before:top-[5.25px] before:left-0 before:h-[1.5px] before:w-3 before:rounded-[1px] before:bg-ink after:absolute after:top-0 after:left-[5.25px] after:h-3 after:w-[1.5px] after:rounded-[1px] after:bg-ink md:hidden" />
       </span>
       {label}
     </button>

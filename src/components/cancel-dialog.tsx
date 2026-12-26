@@ -32,7 +32,7 @@ type Shared = {
   onClose: () => void;
 };
 
-/** Figma 22c, 22c1, 22c2 and 22c3: Cancel booking. */
+/** Figma 22c, 22c1, 22c2 and 22c3, and their Mobile frames: Cancel booking. */
 export function CancelBookingDialog({
   booking,
   ...props
@@ -176,17 +176,22 @@ function CancelForm({
       formId={formId}
       onClose={onClose}
     >
-      <form id={formId} noValidate onSubmit={onSubmit}>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={onSubmit}
+        className="max-md:[--field-height:42px] max-md:[--field-label-leading:18px]"
+      >
         {paid > 0 && (
-          <fieldset className="mt-4">
-            <legend className="mb-2 text-[13px] leading-[1.4] font-medium">
+          <fieldset className="mt-4 max-md:mt-5">
+            <legend className="mb-2 text-[13px] leading-[1.4] font-medium max-md:mb-3">
               Refund *
             </legend>
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 max-md:gap-3">
               {choices.map(({ value, label }) => (
                 <label
                   key={value}
-                  className="flex w-fit cursor-pointer items-center gap-2.5 text-sm"
+                  className="flex w-fit cursor-pointer items-center gap-2.5 text-sm max-md:gap-2 max-md:leading-5 max-md:font-medium"
                 >
                   <input
                     type="radio"
@@ -200,7 +205,7 @@ function CancelForm({
               ))}
             </div>
             {refund === 'partial' && (
-              <div className="mt-2.5 pl-7">
+              <div className="mt-2.5 pl-7 max-md:mt-3 max-md:pl-[26px]">
                 <div className="relative">
                   <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
                     $
@@ -232,11 +237,12 @@ function CancelForm({
             )}
           </fieldset>
         )}
-        <div className="mt-4">
+        <div className={cn('mt-4', paid === 0 && 'max-md:mt-5')}>
           <FormField label="Reason *" error={fromApi.reason}>
             {(control) => (
               <Select
                 {...control}
+                phoneRadios
                 value={reason}
                 options={reasons}
                 placeholder="Choose a reason"
@@ -253,13 +259,13 @@ function CancelForm({
             placeholder="e.g. Team withdrew from the tournament"
             aria-invalid={noteError ? true : undefined}
             onChange={(event) => edit(setNote)(event.target.value)}
-            className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink aria-invalid:border-danger aria-invalid:bg-danger-bg"
+            className="mt-2 block h-[76px] w-full resize-none rounded-lg border border-line px-3 py-2.5 text-sm font-normal outline-none placeholder:text-muted focus-visible:border-ink aria-invalid:border-danger aria-invalid:bg-danger-bg max-md:h-[72px] max-md:placeholder:text-[13px]"
           />
         </label>
         {(noteError || reason === 'other') && (
           <p
             className={cn(
-              'mt-1.5 text-xs leading-4',
+              'mt-1.5 text-xs leading-4 max-md:mt-2',
               noteError ? 'text-danger' : 'text-muted',
             )}
           >
@@ -267,7 +273,7 @@ function CancelForm({
               'Required when the reason is Other. Saved to the booking history.'}
           </p>
         )}
-        <p className="mt-4 text-[13px] leading-4 text-body">
+        <p className="mt-4 text-[13px] leading-4 text-body max-md:leading-[18px]">
           {paid > 0
             ? 'Send the refund in Stripe first. This only updates the booking record.'
             : 'No payment was taken, so there’s nothing to refund.'}

@@ -10,6 +10,7 @@ import { ChangePasswordDialog } from '@/components/change-password-dialog';
 import { NotificationEmailField } from '@/components/notification-email-field';
 import { Pill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
+import { cn } from '@/lib/cn';
 
 /** Figma 23a v2. "Change password" opens 23b; the booking notification email is edited in place. */
 export function SettingsPage() {
@@ -20,10 +21,13 @@ export function SettingsPage() {
   const [changingPassword, setChangingPassword] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeading title="Settings">
-        Your admin account and payment setup.
-      </PageHeading>
+    // On a phone there is room under the buttons for the bar of an unsaved change.
+    <div className="flex flex-col gap-4 max-md:has-[[data-unsaved]]:pb-36">
+      <div className="max-md:pb-2">
+        <PageHeading title="Settings" wide>
+          Your admin account and payment setup.
+        </PageHeading>
+      </div>
       {settings.data ? (
         <SettingsCards {...settings.data} />
       ) : (
@@ -31,7 +35,7 @@ export function SettingsPage() {
           <QueryMessage query={settings} empty="" />
         </div>
       )}
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-3 max-md:mt-0 max-md:flex-nowrap max-md:gap-2 max-md:*:flex-1">
         <button
           type="button"
           onClick={() => setChangingPassword(true)}
@@ -74,6 +78,7 @@ function SettingsCards({ admin_account: account, payments }: Settings) {
         <Row
           label="Booking notification email"
           description="New requests and payment alerts go here. Can differ from the sign-in email."
+          phoneStack="max-md:gap-3"
         >
           <NotificationEmailField
             current={account.notification_email}
@@ -101,12 +106,13 @@ function SettingsCards({ admin_account: account, payments }: Settings) {
         <Row
           label="Stripe dashboard"
           description="Refunds, invoices and payout history"
+          phoneStack="max-md:gap-4"
         >
           <a
             href={payments.stripe_dashboard_url}
             target="_blank"
             rel="noreferrer"
-            className={compactButtonClass.soft}
+            className={`${compactButtonClass.soft} max-md:w-full`}
           >
             Open Stripe dashboard
             <img
@@ -133,9 +139,16 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="rounded-2xl bg-white p-4 sm:p-6">
-      <h2 className="text-lg leading-6 font-semibold">{title}</h2>
-      <p className="mt-0.5 text-[13px] leading-4 text-muted">{description}</p>
+    <section
+      aria-label={title}
+      className="rounded-2xl bg-white p-6 max-md:-mx-3 max-md:px-3 max-md:py-4"
+    >
+      <h2 className="text-lg leading-6 font-semibold max-md:leading-[22px]">
+        {title}
+      </h2>
+      <p className="mt-0.5 text-[13px] leading-4 text-muted max-md:mt-1 max-md:leading-[18px]">
+        {description}
+      </p>
       <dl className="mt-6 divide-y divide-line rounded-xl border border-line">
         {children}
       </dl>
@@ -146,23 +159,32 @@ function Card({
 function Row({
   label,
   description,
+  phoneStack,
   children,
 }: {
   label: string;
   description?: string;
+  /** On a phone the value is under the label, across the row: the space between them. */
+  phoneStack?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-      <dt className="text-sm leading-[18px] font-semibold">
+    <div
+      className={cn(
+        'flex min-h-16 items-center justify-between gap-x-4 gap-y-2 px-4 py-3 max-md:px-3 md:flex-wrap',
+        phoneStack &&
+          `max-md:flex-col max-md:items-stretch max-md:py-4 ${phoneStack}`,
+      )}
+    >
+      <dt className="text-sm leading-[18px] font-semibold max-md:min-w-24 max-md:flex-1 max-md:leading-5">
         {label}
         {description && (
-          <span className="mt-0.5 block text-xs leading-4 font-normal text-muted">
+          <span className="mt-0.5 block text-xs leading-4 font-normal text-muted max-md:leading-[15px]">
             {description}
           </span>
         )}
       </dt>
-      <dd className="min-w-0 text-sm leading-[18px] font-semibold wrap-anywhere">
+      <dd className="min-w-0 text-sm leading-[18px] font-semibold wrap-anywhere max-md:leading-5">
         {children}
       </dd>
     </div>

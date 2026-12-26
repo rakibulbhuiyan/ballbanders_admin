@@ -24,7 +24,8 @@ export const SEARCH_PLACEHOLDER = 'ID, name, email or event';
 
 /**
  * Figma 25 results, 25a no results, 25b many results. It searches while the admin types.
- * The arrow keys move the grey row and Enter opens it. Render it only while it is open.
+ * The arrow keys move the grey row and Enter opens it. On a phone it covers the top of the screen,
+ * with each status under its request (25 – Mobile). Render it only while it is open.
  */
 export function SearchDialog({
   initialText,
@@ -83,9 +84,9 @@ export function SearchDialog({
         // Outside the pop-up.
         if (event.target === event.currentTarget) onClose();
       }}
-      className="mx-auto mt-[min(120px,12dvh)] mb-0 w-[640px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl bg-white text-ink shadow-[0_16px_32px_#12120e1f] outline-none backdrop:bg-ink/45 open:flex open:flex-col"
+      className="mx-auto mt-[min(120px,12dvh)] mb-0 w-[640px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl bg-white text-ink shadow-[0_16px_32px_#12120e1f] outline-none backdrop:bg-ink/45 open:flex open:flex-col max-md:mt-0 max-md:w-full max-md:max-w-none max-md:rounded-t-none max-md:shadow-[0_16px_40px_#12120e1f]"
     >
-      <div className="flex h-[65px] shrink-0 items-center gap-3 border-b border-line px-5">
+      <div className="flex h-[65px] shrink-0 items-center gap-3 border-b border-line px-5 max-md:pr-3 max-md:pl-4">
         <img src={searchIcon} alt="" width={20} height={20} />
         <input
           ref={inputRef}
@@ -179,7 +180,7 @@ function Results({
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="listbox"
       aria-label="Results"
-      className="slim-scrollbar max-h-[min(423px,calc(88dvh-100px))] overflow-y-auto px-2 pt-2 pb-3"
+      className="slim-scrollbar max-h-[min(423px,calc(88dvh-100px))] overflow-y-auto px-2 pt-2 pb-3 max-md:max-h-[min(620px,calc(100dvh-145px))]"
     >
       {requests.length > 0 && (
         <Group title="Requests">
@@ -199,7 +200,9 @@ function Results({
                   request.players_matches_label,
                 ].join(' · ')}
               </RowText>
-              <StatusPill status={request.status} />
+              <span className="flex shrink-0 max-md:col-start-2 max-md:mt-4">
+                <StatusPill status={request.status} />
+              </span>
             </Link>
           ))}
           {hasMore(results) && (
@@ -208,7 +211,7 @@ function Results({
                 requests.length,
                 `/booking-requests?${new URLSearchParams({ search: results.q })}`,
               )}
-              className="group flex scroll-my-10 px-3 py-2 outline-none"
+              className="group flex scroll-my-10 px-3 py-2 outline-none max-md:px-2 max-md:pt-1.5 max-md:pb-2.5"
             >
               <span className="flex items-center gap-1 rounded-xs border-b border-ink text-[13px] leading-[18px] font-semibold group-aria-selected:bg-canvas">
                 {`View all ${count(results.requests.count, 'request')}`}
@@ -234,7 +237,7 @@ function Results({
                   ' · ',
                 )}
               </RowText>
-              <span className="shrink-0 text-[13px] text-muted">
+              <span className="shrink-0 text-[13px] text-muted max-md:col-start-2 max-md:mt-0.5 max-md:leading-[18px]">
                 {count(event.request_count, 'request')}
               </span>
             </Link>
@@ -246,7 +249,7 @@ function Results({
 }
 
 const rowClass =
-  'group flex scroll-my-10 items-center gap-3 rounded-[10px] px-3 py-2.5 outline-none aria-selected:bg-canvas';
+  'group flex scroll-my-10 items-center gap-3 rounded-[10px] px-3 py-2.5 outline-none aria-selected:bg-canvas max-md:grid max-md:grid-cols-[36px_minmax(0,1fr)] max-md:items-start max-md:gap-y-0 max-md:p-3';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
@@ -255,7 +258,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
     <div role="group" aria-labelledby={titleId}>
       <p
         id={titleId}
-        className="px-3 pt-2 pb-1.5 text-xs leading-[15px] font-medium text-body uppercase"
+        className="px-3 pt-2 pb-1.5 text-xs leading-[15px] font-medium text-body uppercase max-md:px-2 max-md:pb-3 max-md:leading-[17px]"
       >
         {title}
       </p>
@@ -279,8 +282,10 @@ function RowText({
         <img src={icon} alt="" width={20} height={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm leading-[1.45] font-semibold">{title}</span>
-        <span className="text-[13px] leading-[1.35] text-muted">
+        <span className="text-sm leading-[1.45] font-semibold max-md:leading-5">
+          {title}
+        </span>
+        <span className="text-[13px] leading-[1.35] text-muted max-md:leading-[18px]">
           {children}
         </span>
       </span>
@@ -290,14 +295,14 @@ function RowText({
 
 function NoResults({ q }: { q: string }) {
   return (
-    <output className="flex flex-col items-center px-5 pt-12 pb-[50px]">
+    <output className="flex flex-col items-center px-5 pt-12 pb-[50px] max-md:px-6 max-md:pb-[52px]">
       <span className="grid size-11 place-items-center rounded-full bg-canvas">
         <img src={searchIcon} alt="" width={20} height={20} />
       </span>
-      <p className="mt-3 max-w-full text-center leading-[1.45] font-semibold wrap-anywhere">
+      <p className="mt-3 max-w-full text-center leading-[1.45] font-semibold wrap-anywhere max-md:w-full max-md:text-left max-md:leading-[1.4]">
         {`No results for “${q}”`}
       </p>
-      <p className="mt-1 text-center text-sm leading-[1.45] text-muted">
+      <p className="mt-1 text-center text-sm leading-[1.45] text-muted max-md:w-full max-md:text-left max-md:leading-5">
         Try a request ID, customer name, email or event.
       </p>
     </output>

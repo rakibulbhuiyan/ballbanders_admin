@@ -9,6 +9,7 @@ import {
   cancelMatch,
   confirmBalance,
   confirmDeposit,
+  markDelivered,
   markUnavailable,
   sendBalanceLink,
   type BookingAction,
@@ -23,11 +24,14 @@ import {
   CancelMatchDialog,
 } from '@/components/cancel-dialog';
 import { ConfirmPaymentDialog } from '@/components/confirm-payment-dialog';
+import { MarkDeliveredDialog } from '@/components/mark-delivered-dialog';
+import { ResendConflictDialog } from '@/components/resend-conflict-dialog';
 import { SendBalanceLinkDialog } from '@/components/send-balance-link-dialog';
 import { useToast } from '@/components/toast';
 import { UnavailableDialog } from '@/components/unavailable-dialog';
+import { usePhone } from '@/lib/use-phone';
 
-export const actionLabels: Record<BookingAction, string> = {
+const actionLabels: Record<BookingAction, string> = {
   view: 'View request',
   approve: 'Approve & send deposit link',
   copy_deposit_link: 'Copy deposit link',
@@ -36,10 +40,26 @@ export const actionLabels: Record<BookingAction, string> = {
   send_balance_link: 'Send balance link',
   resend_balance_link: 'Resend balance link',
   confirm_balance: 'Confirm balance payment',
+  mark_delivered: 'Mark as delivered',
   mark_unavailable: 'Mark unavailable',
   edit: 'Edit booking',
   cancel: 'Cancel booking',
 };
+
+/** The words of an action, for the state of the request. */
+export function actionLabel(
+  { status, balance_link }: ActionBooking,
+  action: BookingAction,
+  phone = false,
+): string {
+  // No link is out, so Stripe has no payment to look up (Figma 11a – Mobile).
+  if (phone && action === 'confirm_balance' && balance_link === null)
+    return 'Mark balance paid (outside Stripe)';
+  // Its old link no longer works (Figma 17c).
+  return action === 'resend_deposit_link' && status === 'expired'
+    ? 'Send new deposit link'
+    : actionLabels[action];
+}
 
 /** The actions that open a screen. The others run here. */
 const actionPaths: Partial<Record<BookingAction, string>> = {
@@ -58,7 +78,12 @@ export type ActionBooking = Pick<
   'id' | 'request_number' | 'customer_name' | 'actions'
 > &
   // The rows of "Payments to collect" know less.
-  Partial<Pick<BookingRow, 'match_count' | 'flags'>> & {
+  Partial<
+    Pick<
+      BookingRow,
+      'match_count' | 'flags' | 'status' | 'customer_email' | 'balance_link'
+    >
+  > & {
     deposit_link: { url: string } | null;
   };
 
@@ -68,6 +93,8 @@ type Dialogs =
   | 'deposit'
   | 'balance'
   | 'send_balance'
+  | 'resend'
+  | 'delivered'
   | 'cancel'
   | 'cancel_match';
 
@@ -81,6 +108,7 @@ const paymentDialogs: Partial<Record<BookingAction, Dialogs>> = {
 /** Runs the actions of a request, with their pop-ups and toasts. Render `dialog`. */
 export function useBookingAction(booking: ActionBooking) {
   const { id } = booking;
+  const phone = usePhone();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<Dialogs | null>(null);
@@ -122,6 +150,18 @@ export function useBookingAction(booking: ActionBooking) {
     },
   });
 
+  // An expired request gave up its slot: a new link is one click only while the slot is free.
+  const checkSlot = useMutation({
+    mutationFn: () =>
+      queryClient.fetchQuery(bookingQueries.expiredConflicts(id)),
+    onSuccess: (conflicts) => {
+      if (Object.values(conflicts).some((found) => found.length > 0))
+        setOpen('resend');
+      else mutation.mutate(() => bookingActions.resend_deposit_link(id));
+    },
+    onError: (error) => toast(errorMessage(error), 'error'),
+  });
+
   async function copyDepositLink() {
     try {
       if (!booking.deposit_link) throw new Error('No deposit link');
@@ -136,6 +176,9 @@ export function useBookingAction(booking: ActionBooking) {
     const opens = paymentDialogs[action];
     if (action === 'copy_deposit_link') void copyDepositLink();
     else if (action === 'mark_unavailable') setOpen('unavailable');
+    else if (action === 'mark_delivered') setOpen('delivered');
+    else if (action === 'resend_deposit_link' && booking.status === 'expired')
+      checkSlot.mutate();
     else if (opens) {
       mutation.reset();
       setOpen(opens);
@@ -185,6 +228,22 @@ export function useBookingAction(booking: ActionBooking) {
         hasConflict={hasConflict}
         onConfirm={(body) => mutation.mutate(() => markUnavailable(id, body))}
       />
+    ) : open === 'resend' ? (
+      <ResendConflictDialog
+        {...shared}
+        id={id}
+        onConfirm={() =>
+          mutation.mutate(() => bookingActions.resend_deposit_link(id))
+        }
+      />
+    ) : open === 'delivered' ? (
+      <MarkDeliveredDialog
+        {...shared}
+        requestNumber={booking.request_number}
+        customerName={booking.customer_name}
+        customerEmail={booking.customer_email}
+        onConfirm={(note) => mutation.mutate(() => markDelivered(id, note))}
+      />
     ) : open === 'deposit' || open === 'balance' ? (
       <ConfirmPaymentDialog
         {...shared}
@@ -192,6 +251,9 @@ export function useBookingAction(booking: ActionBooking) {
         key={open}
         id={id}
         kind={open}
+        startOutside={
+          phone && open === 'balance' && booking.balance_link === null
+        }
         error={mutation.error}
         onEdit={mutation.reset}
         onConfirm={(body) =>
@@ -233,7 +295,12 @@ export function useBookingAction(booking: ActionBooking) {
       />
     ) : null;
 
-  return { run, cancelOneMatch, isPending: mutation.isPending, dialog };
+  return {
+    run,
+    cancelOneMatch,
+    isPending: mutation.isPending || checkSlot.isPending,
+    dialog,
+  };
 }
 
 /** The lime button beside the title of the request page. */
@@ -249,7 +316,7 @@ export function BookingActionButton({
   if (path)
     return (
       <Link to={path} className={compactButtonClass.primary}>
-        {actionLabels[action]}
+        {actionLabel(booking, action)}
       </Link>
     );
   return (
@@ -261,7 +328,7 @@ export function BookingActionButton({
         onClick={() => run(action)}
         className={compactButtonClass.primary}
       >
-        {actionLabels[action]}
+        {actionLabel(booking, action)}
       </button>
       {dialog}
     </>
