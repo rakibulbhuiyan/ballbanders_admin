@@ -39,6 +39,7 @@ import { usePhone } from '@/lib/use-phone';
 /** Figma 1 · Dashboard. */
 export function HomePage() {
   const [now] = useState(() => new Date());
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
