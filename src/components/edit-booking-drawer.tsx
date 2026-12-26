@@ -16,12 +16,14 @@ import {
 } from '@/api/bookings';
 import { ApiError, errorMessage, fieldErrors } from '@/api/errors';
 import alertIcon from '@/assets/admin/icon-alert-red.svg';
+import { matchTotal } from '@/components/approve-dialog';
 import {
   bookingDrawerClass,
   FormSection,
   MatchPlaceFields,
   NoteField,
   Pair,
+  SavedCard,
   SelectInput,
   TextInput,
   useFocusPart,
@@ -30,7 +32,9 @@ import {
 import { Drawer } from '@/components/drawer';
 import { Banner } from '@/components/request-banner';
 import { useToast } from '@/components/toast';
-import { dateFieldLabel, timeFieldLabel } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { dateFieldLabel, money, timeFieldLabel } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 const toFields = (booking: BookingDetail) => ({
   matches: booking.matches.map((match) => ({
@@ -95,7 +99,11 @@ function findService(options: FormOptions | undefined, booking: BookingDetail) {
   return options?.services.find((service) => service.value === value);
 }
 
-/** Figma 22a, and 22a1 when a match overlaps another booking. Over the request page. */
+/**
+ * Figma 22a, and 22a1 when a match overlaps another booking. Over the request page. On a phone a
+ * folded match or player is a card. The API cannot change the service or the number of matches, so
+ * the Service field, Remove and Add Another Match of 22a – Mobile are left out.
+ */
 export function EditBookingDrawer() {
   const { id = '' } = useParams();
   const detail = useQuery(bookingQueries.detail(id));
@@ -118,6 +126,7 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
   const service = findService(options, booking);
   const event = options?.events.find(({ id }) => id === booking.event_id);
   const isTeam = booking.coverage === 'whole_team';
+  const phone = usePhone();
 
   /** The matches and players that show their fields. The others are one line. */
   const [open, setOpen] = useState(() =>
@@ -229,7 +238,12 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
       formId={formId}
       loading={save.isPending}
       onClose={close}
-      className={bookingDrawerClass}
+      phoneSheet
+      // The field of a conflict has a red line only (22a1 – Mobile).
+      className={cn(
+        bookingDrawerClass,
+        'max-md:[&_[aria-invalid=true]]:bg-white',
+      )}
     >
       <form id={formId} ref={formRef} noValidate onSubmit={onSubmit}>
         {/* Nothing can be changed while it is being saved. */}
@@ -238,7 +252,7 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
           className="flex min-w-0 flex-col gap-5"
         >
           {conflict && (
-            <div ref={bannerRef} role="alert" className="-mb-1">
+            <div ref={bannerRef} role="alert" className="-mb-1 max-md:px-3">
               <Banner tone="red" icon={alertIcon} title={conflict.title}>
                 {conflict.message}
               </Banner>
@@ -249,7 +263,20 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
               {fields.matches.map((match, index) => {
                 const name = `Match ${index + 1}`;
                 if (!open.includes(match.id))
-                  return (
+                  return phone ? (
+                    <SavedCard
+                      key={match.id}
+                      title={name}
+                      dense
+                      facts={matchFacts(
+                        match,
+                        booking,
+                        fields.players,
+                        service,
+                      )}
+                      onEdit={() => show(match.id)}
+                    />
+                  ) : (
                     <FoldedLine
                       key={match.id}
                       name={name}
@@ -350,7 +377,21 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
                 {fields.players.map((player, index) => {
                   const name = `Player ${index + 1}`;
                   if (!open.includes(player.id))
-                    return (
+                    return phone ? (
+                      <SavedCard
+                        key={player.id}
+                        title={name}
+                        facts={[
+                          { label: 'Name', value: player.name },
+                          { label: 'Club / team', value: player.club_team },
+                          { label: 'League', value: player.league },
+                          { label: 'Position', value: player.position },
+                          { label: 'Age group', value: player.age_group },
+                          { label: 'Jersey', value: player.jersey },
+                        ]}
+                        onEdit={() => show(player.id)}
+                      />
+                    ) : (
                       <FoldedLine
                         key={player.id}
                         name={name}
@@ -382,7 +423,7 @@ function EditBooking({ booking: latest }: { booking: BookingDetail }) {
               </div>
             </FormSection>
           )}
-          <div className="rounded-lg bg-canvas px-3.5 py-3 text-[13px] leading-4 text-body">
+          <div className="rounded-lg bg-canvas px-3.5 py-3 text-[13px] leading-4 text-body max-md:py-3.5 max-md:leading-[18px]">
             <p className="font-medium text-ink">
               Service, add-ons, number of matches and price can’t be changed
               here.
@@ -413,6 +454,60 @@ const movedFields = (before: MatchPlace, after: MatchPlace) =>
   (['date', 'kickoff', 'field'] as const).filter(
     (name) => before[name] !== after[name],
   );
+
+/** The card of a folded match on a phone (Figma 22a – Mobile). */
+function matchFacts(
+  match: Match,
+  booking: BookingDetail,
+  players: Player[],
+  service: ReturnType<typeof findService>,
+) {
+  // What cannot be changed here: who is in it, the add-on and the price.
+  const saved = booking.matches.find(({ id }) => id === match.id)!;
+  const isTeam = booking.coverage === 'whole_team';
+  const addOn = saved.add_on
+    ? saved.add_on === 'instagram_carousel'
+      ? 'Instagram Carousel'
+      : 'Yes'
+    : null;
+  const formats = isTeam ? service?.content_formats : service?.video_formats;
+  const format = isTeam ? match.content_format : match.video_format;
+  const total = money(matchTotal(saved));
+  return [
+    { label: 'Date', value: match.date && dateFieldLabel(match.date, true) },
+    { label: 'Kickoff', value: match.kickoff && timeFieldLabel(match.kickoff) },
+    { label: 'Field', value: match.field },
+    { label: 'Opponent', value: match.opponent },
+    {
+      label: isTeam ? 'Content format' : 'Video format',
+      value:
+        (formats?.find(({ value }) => value === format)?.label ?? format) ||
+        '—',
+    },
+    isTeam
+      ? { label: 'Publication', value: addOn ?? 'No' }
+      : { label: 'Add-ons', value: addOn ?? 'None' },
+    ...(isTeam
+      ? []
+      : [
+          {
+            label: 'Players',
+            value: players
+              .filter(({ id }) => saved.player_ids.includes(id))
+              .map(({ name }) => name)
+              .join(', '),
+          },
+        ]),
+    {
+      label: 'Price',
+      value:
+        isTeam || saved.add_on
+          ? total
+          : `${saved.player_count ?? 1} × ${money(saved.rate_cents)} = ${total}`,
+    },
+    ...(match.note ? [{ label: 'Note', value: match.note, wide: true }] : []),
+  ];
+}
 
 /** "Match 2 · Sat, Oct 17 · 3:30 PM · Field 6", and Edit to open it. */
 function FoldedLine({

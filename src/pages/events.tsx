@@ -12,6 +12,12 @@ import {
   type EventRow,
 } from '@/api/events';
 import closeIcon from '@/assets/auth/icon-close.svg';
+import {
+  PhoneCell,
+  PhoneRow,
+  PhoneSub,
+  PhoneTable,
+} from '@/components/booking-table';
 import { ActionMenu, type MenuItem } from '@/components/action-menu';
 import { PageHeading } from '@/components/app-shell';
 import { compactButtonClass } from '@/components/button';
@@ -23,6 +29,7 @@ import { QueryMessage } from '@/components/query-message';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 const PAGE_SIZE = 10;
 
@@ -31,6 +38,7 @@ const PAGE_SIZE = 10;
  * page are in the address.
  */
 export function EventsPage() {
+  const phone = usePhone();
   const [params, setParams] = useSearchParams();
   const search = params.get('search')?.trim() ?? '';
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
@@ -42,22 +50,35 @@ export function EventsPage() {
   /** The open drawer: a new event, or the one to edit. */
   const [drawer, setDrawer] = useState<{ event?: EventRow } | null>(null);
 
+  const addButton = (
+    <button
+      type="button"
+      onClick={() => setDrawer({})}
+      className={compactButtonClass.primary}
+    >
+      Add event
+    </button>
+  );
+  const message = rows.length === 0 && (
+    <QueryMessage
+      query={list}
+      empty={search ? 'No events found.' : 'No events yet.'}
+    />
+  );
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 max-md:gap-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <PageHeading title="Events">
+        <PageHeading title="Events" wide>
           Choose which events customers can request coverage for.
         </PageHeading>
-        <button
-          type="button"
-          onClick={() => setDrawer({})}
-          className={compactButtonClass.primary}
-        >
-          Add event
-        </button>
+        {!phone && addButton}
       </div>
-      <section aria-label="All events" className="rounded-2xl bg-white">
-        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2">
+      <section
+        aria-label="All events"
+        className="rounded-2xl bg-white max-md:-mx-3 max-md:overflow-hidden"
+      >
+        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2 max-md:p-3">
           <h2 className="min-w-0 flex-1 text-lg leading-[1.45] font-semibold wrap-anywhere">
             {search ? `Results for “${search}”` : 'All events'}
           </h2>
@@ -71,55 +92,78 @@ export function EventsPage() {
               <img src={closeIcon} alt="" width={16} height={16} />
             </button>
           )}
+          {/* On a phone it is in the card (Figma 19 – Mobile). */}
+          {phone && addButton}
         </div>
-        <div className="flex flex-col gap-4 p-4 pb-6">
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table
-              aria-busy={list.isPlaceholderData || undefined}
-              className={cn(
-                'table-cards w-full table-fixed text-left text-sm leading-[1.45] text-body transition-opacity md:min-w-[1106px]',
-                list.isPlaceholderData && 'opacity-60',
-              )}
-            >
-              <colgroup>
-                {columns.map((column) => (
-                  <col key={column.label} style={{ width: column.width }} />
-                ))}
-                <col />
-              </colgroup>
-              <thead className="h-10 bg-canvas text-xs leading-[1.32] tracking-[-0.06px]">
-                <tr>
-                  {columns.map((column) => (
-                    <th key={column.label} className="font-medium first:pl-4">
-                      {column.label}
-                    </th>
-                  ))}
-                  <th className="pr-4 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div className="flex flex-col gap-4 p-4 pb-6 max-md:p-0">
+          {phone ? (
+            <div>
+              <PhoneTable
+                aria-busy={list.isPlaceholderData || undefined}
+                className={cn(
+                  'transition-opacity',
+                  list.isPlaceholderData && 'opacity-60',
+                )}
+                columns={[
+                  { label: 'Event' },
+                  { label: 'Booking status', width: 143 },
+                ]}
+              >
                 {rows.map((event) => (
-                  <Row
+                  <PhoneEventRow
                     key={event.id}
                     event={event}
                     onEdit={() => setDrawer({ event })}
                   />
                 ))}
-              </tbody>
-            </table>
-            {rows.length === 0 && (
-              <QueryMessage
-                query={list}
-                empty={search ? 'No events found.' : 'No events yet.'}
-              />
-            )}
-          </div>
+              </PhoneTable>
+              {message}
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-line">
+              <table
+                aria-busy={list.isPlaceholderData || undefined}
+                className={cn(
+                  'table-cards w-full table-fixed text-left text-sm leading-[1.45] text-body transition-opacity md:min-w-[1106px]',
+                  list.isPlaceholderData && 'opacity-60',
+                )}
+              >
+                <colgroup>
+                  {columns.map((column) => (
+                    <col key={column.label} style={{ width: column.width }} />
+                  ))}
+                  <col />
+                </colgroup>
+                <thead className="h-10 bg-canvas text-xs leading-[1.32] tracking-[-0.06px]">
+                  <tr>
+                    {columns.map((column) => (
+                      <th key={column.label} className="font-medium first:pl-4">
+                        {column.label}
+                      </th>
+                    ))}
+                    <th className="pr-4 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((event) => (
+                    <Row
+                      key={event.id}
+                      event={event}
+                      onEdit={() => setDrawer({ event })}
+                    />
+                  ))}
+                </tbody>
+              </table>
+              {message}
+            </div>
+          )}
           {total > PAGE_SIZE && (
             <Pagination
               page={page}
               pageSize={PAGE_SIZE}
               total={total}
               noun="event"
+              className="max-md:border-t max-md:border-line max-md:px-3 max-md:pt-6 max-md:pb-6"
               onChange={(next) =>
                 setParams({
                   ...(search && { search }),
@@ -181,6 +225,39 @@ function Row({ event, onEdit }: { event: EventRow; onEdit: () => void }) {
         </div>
       </td>
     </tr>
+  );
+}
+
+/** A phone's row: the event with its facts under it, and its status with the ⋯ button. */
+function PhoneEventRow({
+  event,
+  onEdit,
+}: {
+  event: EventRow;
+  onEdit: () => void;
+}) {
+  return (
+    <PhoneRow>
+      <PhoneCell>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-sm leading-5 font-semibold wrap-anywhere">
+            {event.name}
+          </p>
+          <PhoneSub>{`${event.league.name} · ${event.dates_label}`}</PhoneSub>
+          <PhoneSub>
+            {`${event.location} · ${count(event.request_count, 'request')}`}
+          </PhoneSub>
+        </div>
+      </PhoneCell>
+      <PhoneCell>
+        <div className="flex items-center justify-between gap-1">
+          <Pill tone={statusTones[event.booking_status]}>
+            {event.booking_status_label}
+          </Pill>
+          <EventMenu event={event} onEdit={onEdit} />
+        </div>
+      </PhoneCell>
+    </PhoneRow>
   );
 }
 

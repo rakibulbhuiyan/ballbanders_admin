@@ -47,7 +47,7 @@ export function FilterChips<Value extends string>({
             phoneTabs &&
               (option.value === active
                 ? 'max-md:border-ink'
-                : 'max-md:border-transparent max-md:font-normal max-md:text-muted'),
+                : 'max-md:border-transparent max-md:text-muted'),
           )}
         >
           {option.label}

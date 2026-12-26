@@ -64,7 +64,14 @@ export function ActionMenu({
             'grid size-9 place-items-center border border-line bg-white hover:bg-canvas',
         )}
       >
-        <img src={moreIcon} alt="" width={18} height={18} />
+        <img
+          src={moreIcon}
+          alt=""
+          width={18}
+          height={18}
+          // Larger beside the title on a phone (Figma 11 – Mobile).
+          className={cn(variant === 'page' && 'max-md:size-6')}
+        />
       </button>
       {open && (
         <Menu
@@ -72,7 +79,11 @@ export function ActionMenu({
           inset={circle ? 0 : 8}
           gap={circle ? 8 : 0}
           label={label}
-          className={variant === 'card' ? 'w-[200px]' : 'w-60'}
+          className={cn(
+            variant === 'card' ? 'w-[200px]' : 'w-60',
+            // Figma 22 – Mobile.
+            variant === 'page' && 'max-md:w-[258px]',
+          )}
           onClose={() => setOpen(false)}
           onEscape={closeAndFocus}
         >
@@ -84,7 +95,7 @@ export function ActionMenu({
                 'block w-full cursor-pointer rounded-lg text-left font-medium outline-none hover:bg-canvas focus-visible:bg-canvas',
                 variant === 'card'
                   ? 'px-3 py-2.5 text-sm leading-5'
-                  : 'px-2.5 py-2 text-[13px] leading-4 max-md:py-[9px]',
+                  : 'px-2.5 py-2 text-[13px] leading-4 whitespace-nowrap max-md:py-[9px]',
                 item.danger ? 'text-danger' : 'text-ink',
               ),
             };

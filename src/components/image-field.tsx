@@ -80,7 +80,7 @@ export function ImageField({
       ) : (
         <label
           className={cn(
-            'relative flex min-h-[116px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-[#fafafa] px-4 py-5 text-center text-muted has-focus-visible:outline-2 has-focus-visible:outline-ink',
+            'relative flex min-h-[116px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-[#fafafa] px-4 py-5 text-center text-muted has-focus-visible:outline-2 has-focus-visible:outline-ink max-md:px-2',
             control['aria-invalid']
               ? 'border-danger'
               : dragging

@@ -30,7 +30,8 @@ export const useToastShown = () => use(ToastShownContext);
 
 /**
  * Figma "Toast": lime, bottom centre, 20px from the bottom. On a phone it spans the width, 12px under
- * the 64px top bar (Figma 00g – Mobile). Closes after 4 seconds, or with ✕.
+ * the 64px top bar (Figma 00g – Mobile); one that needs two lines is 16px from the sides (22f – Mobile).
+ * Closes after 4 seconds, or with ✕.
  * The live region is always there so screen readers announce each new message.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -53,16 +54,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <output
         aria-live="polite"
         // The strip lets clicks through: Pricing's bar is beside the toast.
-        className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 max-md:top-[76px] max-md:bottom-auto"
+        className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 max-md:top-[75px] max-md:bottom-auto max-md:px-1.5"
       >
         {toast && (
           <div
             key={toast.id}
             className={cn(
-              'pointer-events-auto flex items-center gap-2.5 rounded-lg py-3 pr-3 pl-4 shadow-sm',
+              'pointer-events-auto flex items-center gap-3 rounded-lg py-3 pr-3 pl-4 shadow-sm',
               toast.tone === 'error'
                 ? 'border border-danger bg-danger-bg'
                 : 'bg-lime',
+              // Too long for one line of 292px.
+              toast.message.length > 46 && 'max-md:mx-2.5',
             )}
           >
             {toast.tone === 'success' && (

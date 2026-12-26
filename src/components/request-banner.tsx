@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   balanceLinkSent,
   isBooked,
+  isPaidInFull,
   isPartlyApproved,
   type BookingDetail,
   type BookingMatch,
@@ -11,6 +12,7 @@ import {
 } from '@/api/bookings';
 import { pricingQueries } from '@/api/pricing';
 import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
+import alertGreyIcon from '@/assets/admin/icon-alert-grey.svg';
 import alertRedIcon from '@/assets/admin/icon-alert-red.svg';
 import checkBlueIcon from '@/assets/admin/icon-check-circle-blue.svg';
 import checkIcon from '@/assets/admin/icon-check-circle-green.svg';
@@ -26,10 +28,11 @@ import {
   money,
   timeLeft,
 } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 /**
  * What needs attention on a request: conflicts and same matches, the link that is out, the
- * balance still due, or why it was declined or cancelled.
+ * balance still due, that all is paid or delivered, or why it was declined, expired or cancelled.
  */
 export function RequestBanners({
   booking,
@@ -39,13 +42,33 @@ export function RequestBanners({
   /** Undefined while loading, or when the schedule could not be read. */
   overlaps?: Overlaps;
 }) {
+  const phone = usePhone();
   if (booking.status === 'approved')
     return <ApprovedBanner booking={booking} />;
-  if (booking.status === 'confirmed' && !booking.balance_paid_at)
-    return <BalanceDueBanner booking={booking} />;
+  if (booking.status === 'delivered')
+    return <DeliveredBanner booking={booking} />;
+  if (booking.status === 'confirmed')
+    return isPaidInFull(booking) ? (
+      <PaidInFullBanner booking={booking} />
+    ) : (
+      <BalanceDueBanner booking={booking} />
+    );
+  if (booking.status === 'expired') return <ExpiredBanner booking={booking} />;
   if (booking.cancellation)
     return (
       <CancelledBanner booking={booking} cancellation={booking.cancellation} />
+    );
+  // Figma 16 – Mobile
+  if (phone && booking.status === 'unavailable')
+    return (
+      <Banner
+        tone="red"
+        icon={alertRedIcon}
+        title="Marked unavailable · no deposit taken"
+      >
+        {booking.unavailable_at && `${dateTimeLabel(booking.unavailable_at)}. `}
+        {`${booking.customer_name} was sent the “Coverage unavailable” email.`}
+      </Banner>
     );
   if (booking.unavailability)
     return (
@@ -342,6 +365,61 @@ function DepositReceivedBanner({ booking }: { booking: BookingDetail }) {
   );
 }
 
+/** Figma 15 */
+function PaidInFullBanner({ booking }: { booking: BookingDetail }) {
+  const balance = booking.pricing.balance_paid_cents;
+  return (
+    <Banner
+      tone="green"
+      icon={checkIcon}
+      title={`Paid in full · ${money(booking.total_cents)}`}
+    >
+      {balance !== null &&
+        booking.balance_paid_at &&
+        `Balance of ${money(balance)} received ${dateTimeLabel(booking.balance_paid_at)}. `}
+      All payments received. Final files ready for delivery.
+    </Banner>
+  );
+}
+
+/** Figma 15b */
+function DeliveredBanner({ booking }: { booking: BookingDetail }) {
+  return (
+    <Banner
+      tone="green"
+      icon={checkIcon}
+      title={
+        booking.delivered_at
+          ? `Delivered · Final files sent ${dateTimeLabel(booking.delivered_at)}`
+          : 'Delivered · Final files sent'
+      }
+    >
+      {isPaidInFull(booking)
+        ? `Paid in full (${money(booking.total_cents)}) and the final files are with the customer. Nothing left to do on this booking.`
+        : `The final files are with the customer. The ${money(booking.balance_cents)} balance is still due.`}
+    </Banner>
+  );
+}
+
+/** Figma 17 */
+function ExpiredBanner({ booking }: { booking: BookingDetail }) {
+  const hours = useQuery(pricingQueries.published()).data?.deposits
+    .payment_window_hours;
+  return (
+    <Banner
+      tone="grey"
+      icon={alertGreyIcon}
+      title={`Deposit not paid ${hours ? `within ${count(hours, 'hour')}` : 'in time'}`}
+    >
+      {booking.approved_at &&
+        `Approved ${dateTimeLabel(booking.approved_at)}. `}
+      {booking.expired_at &&
+        `The link expired ${dateTimeLabel(booking.expired_at)}. `}
+      Send a new link if the customer still wants the booking.
+    </Banner>
+  );
+}
+
 /** Figma 22d, 22d1 with the deposit link turned off, and 22d2 when paid in full. */
 function CancelledBanner({
   booking,
@@ -381,6 +459,7 @@ const toneClass = {
   red: ['bg-danger-bg', 'text-danger'],
   blue: ['bg-blue-bg', 'text-blue'],
   green: ['bg-green-bg', 'text-green'],
+  grey: ['bg-canvas', 'text-ink'],
 };
 
 export function Banner({
@@ -398,8 +477,8 @@ export function Banner({
     <section
       aria-label={title}
       className={cn(
-        // On a phone: to 4px from the edges, with taller lines (Figma 05 – Mobile).
-        'flex gap-3 rounded-2xl px-4 py-3.5 max-md:-mx-3 max-md:px-3 max-md:pt-4',
+        // On a phone: to 4px from the edges, with taller lines (Figma 11 – Mobile).
+        'flex gap-3 rounded-2xl px-4 py-3.5 max-md:-mx-3 max-md:rounded-xl max-md:px-3',
         toneClass[tone][0],
       )}
     >

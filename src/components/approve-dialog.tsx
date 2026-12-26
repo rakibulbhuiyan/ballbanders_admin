@@ -178,7 +178,7 @@ function ChooseMatches({ booking, matches, ...props }: ContentProps) {
 }
 
 /** On a phone only "Note:" is bold (Figma 05a and 06a – Mobile). */
-const noteClass =
+export const noteClass =
   'mt-4 text-[13px] leading-[1.45] font-semibold max-md:leading-[18px] max-md:font-normal';
 
 /** The rate is per player, the add-on is already for all of them. */
@@ -189,7 +189,14 @@ const titleClass = 'block text-sm leading-[1.4] font-semibold max-md:leading-5';
 const subClass =
   'block text-xs leading-[1.35] max-md:mt-0.5 max-md:leading-[15px]';
 
-function MatchSummary({ match }: { match: MatchWithConflicts }) {
+export function MatchSummary({
+  match,
+  service,
+}: {
+  match: MatchWithConflicts;
+  /** Named in place of the video format (Figma 17a). */
+  service?: string;
+}) {
   const extra = {
     instagram_publication: ' + Ballbandars Instagram Publication',
     instagram_carousel: ' + Instagram Carousel',
@@ -202,7 +209,9 @@ function MatchSummary({ match }: { match: MatchWithConflicts }) {
           {`Match ${match.match_number} · ${match.day_label}`}
         </span>
         <span className={cn(subClass, 'text-muted')}>
-          {[match.time_label, match.field, format].filter(Boolean).join(' · ')}
+          {[match.time_label, match.field, service ?? format]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </span>
       <span className="shrink-0 text-right">
@@ -219,17 +228,20 @@ function MatchSummary({ match }: { match: MatchWithConflicts }) {
 }
 
 /** "Sofia gets the $150 deposit link by email (48 hours to pay)." */
-function LinkNote({
+export function LinkNote({
   booking,
   deposit,
+  isNew = false,
 }: {
   booking: BookingDetail;
   deposit: string;
+  /** It replaces a link that expired (Figma 17a). */
+  isNew?: boolean;
 }) {
   const hours = useQuery(pricingQueries.published()).data?.deposits
     .payment_window_hours;
   const firstName = booking.customer_name.split(' ')[0];
-  return `${firstName} gets the ${deposit} deposit link by email${hours ? ` (${count(hours, 'hour')} to pay)` : ''}.`;
+  return `${firstName} gets ${isNew ? 'a new' : 'the'} ${deposit} deposit link by email${hours ? ` (${count(hours, 'hour')} to pay)` : ''}.${isNew ? ' The previous link stops working.' : ''}`;
 }
 
 /** "Match 1 overlaps R-1046 (Field 3 · 2:30 PM)." */

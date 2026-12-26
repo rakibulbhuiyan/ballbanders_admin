@@ -114,9 +114,9 @@ export function NotificationBell() {
         className={cn(
           'relative grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
           // A phone's top bar is white too, so the circle has a line round it (Figma 01 – Mobile).
-          open
-            ? 'bg-ink'
-            : 'bg-white max-md:ring-1 max-md:ring-line max-md:ring-inset',
+          // It stays white there while the panel is open (24 – Mobile).
+          'max-md:bg-white max-md:ring-1 max-md:ring-line max-md:ring-inset',
+          open ? 'bg-ink' : 'bg-white',
         )}
       >
         <img
@@ -124,7 +124,7 @@ export function NotificationBell() {
           alt=""
           width={20}
           height={20}
-          className={cn(open && 'brightness-0 invert')}
+          className={cn(open && 'md:brightness-0 md:invert')}
         />
         {hasUnread && (
           <span className="absolute top-[2.5px] left-7 size-2.5 rounded-full bg-danger shadow-[0_2px_5px_-1px_#0000001f]" />
@@ -171,19 +171,22 @@ function Panel({
 
   return (
     // Not modal: the page stays usable, and a click beside it closes it. On a phone the menu
-    // button is right of the bell, so the panel is set against the screen, 16px from each side.
+    // button is right of the bell, so the panel is set against the screen, 4px from each side (24 – Mobile).
     <dialog
       open
       id={id}
       aria-labelledby={titleId}
-      className="absolute top-[calc(100%+15px)] right-0 left-auto z-30 m-0 flex max-h-[min(490px,calc(100dvh-80px))] w-[400px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_8px_24px_0_#0000001a] max-md:fixed max-md:inset-x-4 max-md:top-[65px] max-md:w-auto max-md:max-w-none"
+      className="absolute top-[calc(100%+15px)] right-0 left-auto z-30 m-0 flex max-h-[min(490px,calc(100dvh-80px))] w-[400px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_8px_24px_0_#0000001a] max-md:fixed max-md:inset-x-1 max-md:top-[69px] max-md:max-h-[min(638px,calc(100dvh-81px))] max-md:w-auto max-md:max-w-none max-md:shadow-[0_8px_24px_0_#12120e14]"
     >
-      <div className="flex shrink-0 items-center gap-2.5 px-5 py-4">
-        <h2 id={titleId} className="text-[15px] leading-5 font-semibold">
+      <div className="flex shrink-0 items-center gap-2.5 px-5 py-4 max-md:gap-2 max-md:px-4">
+        <h2
+          id={titleId}
+          className="text-[15px] leading-5 font-semibold max-md:text-base max-md:leading-[1.4]"
+        >
           Notifications
         </h2>
         {unread?.unread_label && (
-          <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs leading-4 text-danger">
+          <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs leading-4 text-danger max-md:leading-[1.4] max-md:font-medium">
             {unread.unread_label}
           </span>
         )}
@@ -191,13 +194,13 @@ function Panel({
           type="button"
           disabled={!unread?.unread_count || isMarkingAll}
           onClick={onMarkAll}
-          className="ml-auto cursor-pointer rounded text-xs leading-4 font-medium text-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:text-muted disabled:no-underline"
+          className="ml-auto cursor-pointer rounded text-xs leading-4 font-medium text-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:text-muted disabled:no-underline max-md:text-[13px] max-md:leading-[18px] max-md:disabled:opacity-60"
         >
           Mark all as read
         </button>
       </div>
       <div
-        className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-md:slim-scrollbar md:[scrollbar-width:thin]"
         onScroll={({ currentTarget: box }) => {
           const nearEnd =
             box.scrollTop + box.clientHeight >= box.scrollHeight - 120;
@@ -263,7 +266,7 @@ function NoticeRow({
 }) {
   const { icon, tone } = looks[notice.kind];
   const className = cn(
-    'flex w-full cursor-pointer gap-3 px-5 pt-[15px] pb-3.5 text-left outline-none hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink',
+    'flex w-full cursor-pointer gap-3 px-5 pt-[15px] pb-3.5 text-left outline-none hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink max-md:py-3.5 max-md:pr-3.5 max-md:pl-4',
     !notice.is_read && 'bg-[#fafafa]',
   );
   const content = (
@@ -277,21 +280,21 @@ function NoticeRow({
         <img src={icon} alt="" width={18} height={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-[18px] font-semibold">
+        <span className="block text-sm leading-[18px] font-semibold max-md:leading-5">
           {notice.title}
         </span>
-        <span className="mt-[3px] block text-[13px] leading-[18px] text-body">
+        <span className="mt-[3px] block text-[13px] leading-[18px] text-body max-md:mt-0.5">
           {notice.body}
         </span>
-        <span className="mt-0.5 block text-xs leading-4 text-muted">
+        <span className="mt-0.5 block text-xs leading-4 text-muted max-md:leading-[1.4]">
           {time}
         </span>
       </span>
-      {/* Kept when read, so the lines break in the same places (Figma 24a). */}
+      {/* Kept when read, so the lines break in the same places (Figma 24a), but not on a phone. */}
       <span
         className={cn(
-          '-mt-0.5 size-[7px] shrink-0 rounded-full',
-          !notice.is_read && 'bg-danger',
+          '-mt-0.5 size-[7px] shrink-0 rounded-full max-md:size-2',
+          notice.is_read ? 'max-md:hidden' : 'bg-danger',
         )}
       >
         {!notice.is_read && <span className="sr-only">Unread</span>}

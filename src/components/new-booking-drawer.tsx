@@ -173,7 +173,7 @@ const isMatchReady = (match: Match, form: Form, service?: Service) =>
     ? match.content_format !== ''
     : playersIn(match, form.players).length > 0);
 
-/** Figma 22e to 22e3, over the list of requests. */
+/** Figma 22e to 22e3, over the list of requests. On a phone a sheet, 40px from the top. */
 export function NewBookingDrawer() {
   const toast = useToast();
   const navigate = useNavigate();
@@ -370,6 +370,7 @@ export function NewBookingDrawer() {
       }
       formId={formId}
       loading={save.isPending}
+      phoneSheet
       className={bookingDrawerClass}
       onClose={() =>
         void navigate(
@@ -411,7 +412,8 @@ export function NewBookingDrawer() {
                   error={errors['customer.name']}
                   onChange={(name) => changeCustomer({ name })}
                 />
-                <Pair>
+                {/* 22e2 – Mobile. */}
+                <Pair stacked={isTeam}>
                   <TextInput
                     label="Email *"
                     type="email"
@@ -508,7 +510,7 @@ export function NewBookingDrawer() {
                 className={cn(
                   'flex flex-col',
                   // One player continues the fields above (Figma 22e).
-                  hasPlayerCards ? 'mt-2 gap-5' : '-mt-1 gap-3',
+                  hasPlayerCards ? 'mt-2 gap-5' : '-mt-1 gap-3 max-md:gap-5',
                 )}
               >
                 {form.players.map((player, index) => (
@@ -611,15 +613,16 @@ export function NewBookingDrawer() {
               </FormSection>
             );
           })}
-          <div className={hasChoiceOfPlayers ? '-mt-1' : '-mt-4'}>
+          <div className={hasChoiceOfPlayers ? '-mt-1' : '-mt-4 max-md:-mt-2'}>
             <AddButton
               label="Add another match"
+              className="max-md:capitalize"
               onClick={() => add('matches')}
             />
           </div>
 
           {conflict && (
-            <div ref={bannerRef} role="alert">
+            <div ref={bannerRef} role="alert" className="max-md:px-3">
               <Banner tone="red" icon={alertIcon} title={conflict.title}>
                 {conflict.message}
               </Banner>
@@ -631,7 +634,7 @@ export function NewBookingDrawer() {
               <dl
                 aria-busy={!isCurrent || undefined}
                 className={cn(
-                  'flex flex-col gap-2 text-sm leading-[17px] transition-opacity',
+                  'flex flex-col gap-2 text-sm leading-[17px] transition-opacity max-md:leading-5',
                   !isCurrent && 'opacity-60',
                 )}
               >
@@ -640,19 +643,20 @@ export function NewBookingDrawer() {
                     key={`${line.match_number}-${line.kind}`}
                     label={line.label}
                     cents={line.amount_cents}
+                    className="max-md:[&>dt]:text-body"
                   />
                 ))}
                 {quote.data.show_total && (
                   <PriceRow
                     label="Total"
                     cents={quote.data.total_cents}
-                    className="font-semibold"
+                    className="font-semibold max-md:[&>dt]:font-medium"
                   />
                 )}
                 <PriceRow
                   label={`Deposit ${isOutside ? 'paid' : 'due'} (${quote.data.deposit_breakdown})`}
                   cents={quote.data.deposit_cents}
-                  className="text-body"
+                  className="text-body max-md:text-ink max-md:[&>dd]:font-semibold max-md:[&>dt]:font-medium"
                 />
               </dl>
             ) : (
@@ -720,7 +724,7 @@ export function NewBookingDrawer() {
                       onChange={(reference) => changePayment({ reference })}
                     />
                   </Pair>
-                  <p className="text-[13px] leading-[1.4] text-body">
+                  <p className="text-[13px] leading-[1.4] text-body max-md:text-xs max-md:leading-[18px] max-md:text-[#73736e]">
                     Recorded in Ballbandars only. This payment won’t show in
                     Stripe. The booking is created as Confirmed, no deposit link
                     is sent.
@@ -889,7 +893,7 @@ function PlayersInMatch({
           return (
             <label
               key={id}
-              className="flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-line py-2 pr-3 pl-2.5 text-sm leading-[17px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+              className="flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-line py-2 pr-3 pl-2.5 text-sm leading-[17px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink max-md:border-[#deded9] max-md:leading-5 max-md:has-checked:border-ink"
             >
               <input
                 type="checkbox"
@@ -1050,7 +1054,7 @@ const PaymentChoice = ({
   checked: boolean;
   onChoose: () => void;
 }) => (
-  <label className="flex w-fit cursor-pointer items-center gap-2 rounded-xs text-sm leading-[18px] font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink">
+  <label className="flex w-fit cursor-pointer items-center gap-2 rounded-xs text-sm leading-[18px] font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink max-md:leading-5">
     <input
       type="radio"
       name="payment"

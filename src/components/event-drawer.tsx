@@ -11,6 +11,7 @@ import {
   type EventBody,
   type EventRow,
 } from '@/api/events';
+import { CoverageDays, daysBetween } from '@/components/coverage-days';
 import { DateInput } from '@/components/date-input';
 import { Drawer } from '@/components/drawer';
 import { FormField, inputClass, radioClass } from '@/components/form-field';
@@ -31,6 +32,8 @@ const toFields = (event?: EventRow) => ({
   ends_on: event?.ends_on ?? '',
   location: event?.location ?? '',
   booking_status: event?.booking_status ?? 'coming_soon',
+  // Only once the API has the coverage days: without them the section is not shown.
+  ...(event?.unavailable_days && { unavailable_days: event.unavailable_days }),
 });
 type Fields = ReturnType<typeof toFields>;
 const shownErrors = [...Object.keys(toFields()), 'image_id'];
@@ -87,6 +90,8 @@ export function EventDrawer({
     },
   });
 
+  const days = daysBetween(fields.starts_on, fields.ends_on);
+
   const errors = fieldErrors(save.error);
   const uploadError =
     upload.error &&
@@ -118,12 +123,14 @@ export function EventDrawer({
       disabled={upload.isPending}
       loading={save.isPending}
       onClose={onClose}
+      phoneSheet
+      className="max-md:[--field-height:42px] max-md:[--field-label-leading:18px]"
     >
       <form id={formId} ref={formRef} noValidate onSubmit={onSubmit}>
         {/* Nothing can be changed while it is being saved. */}
         <fieldset
           disabled={save.isPending}
-          className="flex min-w-0 flex-col gap-4"
+          className="flex min-w-0 flex-col gap-4 max-md:gap-5"
         >
           <FormField label="Event name *" error={errors.name}>
             {(control) => (
@@ -234,6 +241,13 @@ export function EventDrawer({
               </p>
             )}
           </fieldset>
+          {fields.unavailable_days && days.length > 0 && (
+            <CoverageDays
+              days={days}
+              unavailable={fields.unavailable_days}
+              onChange={(unavailable_days) => set({ unavailable_days })}
+            />
+          )}
           {otherError && (
             <p role="alert" className="text-[13px] leading-[1.4] text-danger">
               {otherError}

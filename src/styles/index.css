@@ -25,6 +25,14 @@
   --color-purple-bg: #f3e9f6;
 }
 
+/* A tablet: narrower than lg, or a large one held upright (iPad Pro, 1024 x 1366). */
+@custom-variant tablet {
+  @media (48rem <= width < 64rem),
+    (48rem <= width < 80rem) and (orientation: portrait) {
+    @slot;
+  }
+}
+
 /* Figma's scrollbar in a pop-up: a 6px bar, 4px from the edge. */
 @utility slim-scrollbar {
   &::-webkit-scrollbar {

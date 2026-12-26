@@ -105,7 +105,8 @@ export function DialogRows({
   rows,
   className,
 }: {
-  rows: [label: string, value: string][];
+  /** `medium`: a lighter value. `large`: the amount that matters (Figma 12 and 14 – Mobile). */
+  rows: [label: string, value: string, style?: 'medium' | 'large'][];
   className?: string;
 }) {
   return (
@@ -115,10 +116,18 @@ export function DialogRows({
         className,
       )}
     >
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex justify-between gap-4">
+      {rows.map(([label, value, style]) => (
+        <div key={label} className="flex items-center justify-between gap-4">
           <dt className="text-body">{label}</dt>
-          <dd className="text-right font-semibold">{value}</dd>
+          <dd
+            className={cn(
+              'text-right font-semibold',
+              style === 'medium' && 'max-md:font-medium',
+              style === 'large' && 'max-md:text-sm max-md:leading-5',
+            )}
+          >
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

@@ -815,3 +815,156 @@ it('shows the balance link that is out (13)', async () => {
     ),
   ).toBeVisible();
 });
+
+const paidInFull = {
+  ...request,
+  status: 'confirmed',
+  flags: [],
+  actions: ['view', 'edit', 'cancel'],
+  deposit_paid_at: '2026-10-14T18:08:00.000Z',
+  balance_paid_at: '2026-10-22T21:10:00.000Z',
+  pricing: {
+    ...request.pricing,
+    deposit_paid_cents: 30000,
+    balance_paid_cents: 115000,
+  },
+};
+const expired = {
+  ...request,
+  matches: [request.matches[0]],
+  status: 'expired',
+  flags: [],
+  approved_at: '2026-10-17T18:00:00.000Z',
+  expired_at: '2026-10-19T18:00:00.000Z',
+  actions: ['view', 'resend_deposit_link'],
+};
+/** R-1054, on the schedule near Match 1 (2:00 PM, Field 5). */
+const other = (more: object = {}) => ({
+  id: 'o1',
+  starts_at: '2026-10-31T18:30:00.000Z',
+  time_label: '2:30 PM',
+  field: 'Field 6',
+  age_group: 'U17',
+  status: 'approved',
+  status_label: 'Approved',
+  booking_request: {
+    id: 'id-1054',
+    request_number: 'R-1054',
+    customer_name: 'Coach Davis',
+  },
+  overlaps: [],
+  ...more,
+});
+const withRules = {
+  'GET /admin/pricing': () => ({
+    group_rates: {},
+    deposits: { payment_window_hours: 48 },
+    conflict_check: { busy_minutes: { U17: 90 }, travel_minutes: 30 },
+  }),
+};
+
+it('says a booking is paid in full (15)', async () => {
+  serve(paidInFull);
+  open();
+  expect(await screen.findByText('Paid in full · $1,450')).toBeVisible();
+  expect(screen.getByText(/Balance of \$1,150 received/)).toBeVisible();
+  expect(
+    screen.getByText('Paid in full. Nothing left to collect.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  // The API has no way to mark it delivered yet.
+  expect(screen.queryByText('Mark as delivered')).toBeNull();
+});
+
+it('marks a booking as delivered once the API allows it (15a)', async () => {
+  const user = userEvent.setup();
+  const calls = serve(
+    { ...paidInFull, actions: ['view', 'mark_delivered'] },
+    [],
+    {
+      'POST /admin/booking-requests/id-1050/mark-delivered': () => ({
+        message: 'R-1050 marked as delivered',
+        email_sent: null,
+      }),
+    },
+  );
+  open();
+  await user.click(
+    await screen.findByRole('button', { name: 'Mark as delivered' }),
+  );
+  const dialog = screen.getByRole('dialog', {
+    name: 'Mark R-1050 as delivered?',
+  });
+  await user.type(within(dialog).getByRole('textbox'), ' Google Drive ');
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Mark as delivered' }),
+  );
+  expect(await screen.findByText('R-1050 marked as delivered')).toBeVisible();
+  expect(calls).toContainEqual({
+    name: 'POST /admin/booking-requests/id-1050/mark-delivered',
+    body: { note: 'Google Drive' },
+  });
+});
+
+it('does not call a delivered booking paid while its balance is due', async () => {
+  serve({
+    ...paidInFull,
+    status: 'delivered',
+    delivered_at: '2026-10-23T15:20:00.000Z',
+    balance_paid_at: null,
+    pricing: { ...paidInFull.pricing, balance_paid_cents: null },
+  });
+  open();
+  expect(
+    await screen.findByText(/^Delivered · Final files sent/),
+  ).toBeVisible();
+  expect(screen.getByText(/The \$1,150 balance is still due/)).toBeVisible();
+  expect(screen.queryByText(/Paid in full/)).toBeNull();
+});
+
+it('asks before a new link when the slot was taken (17a)', async () => {
+  const user = userEvent.setup();
+  const calls = serve(expired, [other()], withRules);
+  open();
+  expect(
+    await screen.findByText('Deposit not paid within 48 hours'),
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole('button', { name: 'Send new deposit link' }),
+  );
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Match 1 now has a conflict',
+  });
+  expect(within(dialog).getByText('Conflict with R-1054')).toBeVisible();
+  const resend = 'POST /admin/booking-requests/id-1050/deposit-link/resend';
+  expect(calls.some(({ name }) => name === resend)).toBe(false);
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Send new link $300' }),
+  );
+  await waitFor(() =>
+    expect(calls.some(({ name }) => name === resend)).toBe(true),
+  );
+});
+
+it.each([
+  ['later that day', { starts_at: '2026-10-31T20:00:00.000Z' }],
+  ['only under review', { status: 'pending_review' }],
+  [
+    'the same game',
+    { starts_at: '2026-10-31T18:00:00.000Z', field: 'field 5 ' },
+  ],
+])('sends a new link at once when the other match is %s', async (_, more) => {
+  const user = userEvent.setup();
+  const calls = serve(expired, [other(more)], withRules);
+  open();
+  await user.click(
+    await screen.findByRole('button', { name: 'Send new deposit link' }),
+  );
+  await waitFor(() =>
+    expect(calls.map(({ name }) => name)).toContain(
+      'POST /admin/booking-requests/id-1050/deposit-link/resend',
+    ),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

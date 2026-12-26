@@ -6,11 +6,14 @@ import { cn } from '@/lib/cn';
 const tones = {
   yellow: 'bg-yellow-bg text-maroon',
   blue: 'bg-blue-bg text-blue',
-  green: 'bg-green-bg text-green',
+  // 2px lower than the yellow and blue ones on a phone (Figma "Pill / Status").
+  green: 'bg-green-bg text-green max-md:py-[5px]',
   purple: 'bg-purple-bg text-purple',
+  /** "Link sent": purple, and blue on a phone (Figma 20 – Mobile). */
+  link: 'bg-purple-bg text-purple max-md:bg-blue-bg max-md:font-medium max-md:text-blue',
   red: 'bg-danger-bg text-danger',
   gray: 'bg-canvas text-body',
-  muted: 'bg-canvas text-muted',
+  muted: 'bg-canvas text-muted max-md:py-[5px]',
 };
 type Tone = keyof typeof tones;
 
@@ -51,7 +54,7 @@ export function StatusPill({ status }: { status: Status }) {
 const paymentTones: Record<PaymentStatus, Tone> = {
   deposit_due: 'blue',
   balance_due: 'yellow',
-  link_sent: 'purple',
+  link_sent: 'link',
   paid_in_full: 'green',
 };
 

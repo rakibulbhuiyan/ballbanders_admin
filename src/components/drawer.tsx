@@ -6,7 +6,8 @@ import { cn } from '@/lib/cn';
 
 /**
  * Figma's panel on the right: a title, a form that scrolls, then Cancel and the action. On a
- * phone it covers the whole screen. Render it only while it is open.
+ * phone it covers the whole screen, or with `phoneSheet` all but the top 40px (Figma 19b – Mobile).
+ * Render it only while it is open.
  */
 export function Drawer({
   title,
@@ -15,6 +16,7 @@ export function Drawer({
   loading,
   formId,
   onClose,
+  phoneSheet = false,
   className,
   children,
 }: {
@@ -27,6 +29,7 @@ export function Drawer({
   /** The form in the content that the action sends. */
   formId: string;
   onClose: () => void;
+  phoneSheet?: boolean;
   /** Sets `--drawer-header` and `--drawer-end` when the design has other sizes. */
   className?: string;
   children: ReactNode;
@@ -52,10 +55,17 @@ export function Drawer({
       onClose={onClose}
       className={cn(
         'mr-0 ml-auto h-dvh max-h-none w-full max-w-[440px] bg-white text-ink outline-none backdrop:bg-ink/45 open:flex open:flex-col max-md:max-w-none',
+        phoneSheet &&
+          'max-md:mt-10 max-md:h-[calc(100dvh-40px)] max-md:rounded-t-2xl max-md:[--drawer-end:24px] max-md:[--drawer-header:63px]',
         className,
       )}
     >
-      <div className="flex h-[var(--drawer-header,61px)] shrink-0 items-center justify-between gap-4 border-b border-line px-6 max-md:px-4">
+      <div
+        className={cn(
+          'flex h-[var(--drawer-header,61px)] shrink-0 items-center justify-between gap-4 border-b border-line px-6',
+          !phoneSheet && 'max-md:px-4',
+        )}
+      >
         <h2 id={titleId} className="text-lg leading-6 font-semibold">
           {title}
         </h2>
@@ -69,10 +79,20 @@ export function Drawer({
           <img src={closeIcon} alt="" width={20} height={20} />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-[var(--drawer-end,32px)] md:slim-scrollbar md:[scrollbar-gutter:stable] md:pr-2.5 md:pl-6">
+      <div
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto pt-6 pb-[var(--drawer-end,32px)] md:slim-scrollbar md:[scrollbar-gutter:stable] md:pr-2.5 md:pl-6',
+          phoneSheet ? 'max-md:px-6' : 'max-md:px-4',
+        )}
+      >
         {children}
       </div>
-      <div className="flex shrink-0 justify-end gap-2 border-t border-line px-6 py-4 max-md:px-4">
+      <div
+        className={cn(
+          'flex shrink-0 justify-end gap-2 border-t border-line px-6 py-4',
+          !phoneSheet && 'max-md:px-4',
+        )}
+      >
         <button
           type="button"
           disabled={loading}

@@ -75,13 +75,13 @@ export function BookingRequestsPage() {
   // On a phone the header's buttons are in a ⋯ menu (Figma 02 – Mobile).
   const phoneMenu: MenuItem[] = [
     { label: 'Export CSV', onSelect: () => csv.mutate() },
-    search
-      ? { label: 'Clear search', onSelect: clearSearch }
-      : {
-          label: '+ New booking',
-          to: `${newBooking.pathname}${newBooking.search && `?${newBooking.search}`}`,
-        },
+    {
+      label: '+ New booking',
+      to: `${newBooking.pathname}${newBooking.search && `?${newBooking.search}`}`,
+    },
   ];
+  // The results of a search have a lower header, with a link only (Figma 25c – Mobile).
+  const phoneResults = phone && search !== '';
 
   return (
     <div className="flex flex-col gap-4 max-md:gap-6">
@@ -93,7 +93,12 @@ export function BookingRequestsPage() {
         <PhoneSearch />
       </div>
       <section className="rounded-2xl bg-white max-md:-mx-3 max-md:overflow-hidden">
-        <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2 max-md:flex-nowrap max-md:border-b-0 max-md:px-3">
+        <div
+          className={cn(
+            'flex min-h-[60px] flex-wrap items-center gap-3 border-b border-line px-4 py-2 max-md:flex-nowrap max-md:border-b-0 max-md:px-3',
+            phoneResults && 'max-md:min-h-11',
+          )}
+        >
           <h2
             className={cn(
               'flex-1 text-lg leading-[1.45] font-semibold max-md:text-base',
@@ -102,7 +107,15 @@ export function BookingRequestsPage() {
           >
             {search ? `Results for “${search}”` : 'All requests'}
           </h2>
-          {phone ? (
+          {phoneResults ? (
+            <button
+              type="button"
+              onClick={clearSearch}
+              className="shrink-0 cursor-pointer rounded-xs text-sm leading-5 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Clear search
+            </button>
+          ) : phone ? (
             <ActionMenu
               variant="card"
               label="Actions for the requests"
@@ -147,7 +160,7 @@ export function BookingRequestsPage() {
             onChange={(next) => setParams(toParams(search, next, 1))}
           />
           <BookingTable query={list} />
-          {total > 0 && (
+          {total > 0 && !(phoneResults && lastPage === 1) && (
             <Pagination
               page={Math.min(page, lastPage)}
               pageSize={PAGE_SIZE}

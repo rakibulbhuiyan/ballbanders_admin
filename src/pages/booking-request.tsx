@@ -6,6 +6,7 @@ import {
   balanceLinkSent,
   bookingQueries,
   isBooked,
+  isPaidInFull,
   isPartlyApproved,
   type BookingAction,
   type BookingDetail,
@@ -34,7 +35,7 @@ export function RequestNumber({ id }: { id: string }) {
   return detail.data?.request_number ?? 'Request';
 }
 
-/** Figma 05 to 11: one request, from the review to its balance. 22d and 22i once cancelled. */
+/** Figma 05 to 17: one request, from the review to the delivery. 22d and 22i once cancelled. */
 export function BookingRequestPage() {
   const { id = '' } = useParams();
   const detail = useQuery(bookingQueries.detail(id));
@@ -78,6 +79,7 @@ export function BookingRequestPage() {
 /** The lime button is the next step: the first of these that is allowed. */
 const mainActions: BookingAction[] = [
   'approve',
+  'mark_delivered',
   'resend_deposit_link',
   'send_balance_link',
   'resend_balance_link',
@@ -90,19 +92,21 @@ const mainActions: BookingAction[] = [
  */
 function Heading({ booking }: { booking: BookingDetail }) {
   const phone = usePhone();
-  const main = mainActions.find((action) => booking.actions.includes(action));
+  const actions: BookingAction[] = booking.actions;
+  const main = mainActions.find((action) => actions.includes(action));
   const isApproved = booking.status === 'approved';
-  const others = booking.actions.filter(
+  const others = actions.filter(
     (action) =>
       action !== 'view' &&
       action !== main &&
       // Once approved, the way out on this page is Cancel booking (Figma 09c).
       !(isApproved && action === 'mark_unavailable'),
   );
-  // While the deposit is due the banner says it (Figma 09). Not once paid or cancelled (11, 22d).
+  // While the deposit is due the banner says it (Figma 09). Not once paid, closed or
+  // cancelled (11, 15, 17, 22d).
   const showApproved = isApproved
     ? isPartlyApproved(booking)
-    : booking.status !== 'confirmed' && booking.status !== 'cancelled';
+    : booking.status === 'pending_review' || booking.status === 'unavailable';
   const facts = [
     `Received ${dateTimeLabel(booking.created_at)}`,
     showApproved &&
@@ -117,9 +121,9 @@ function Heading({ booking }: { booking: BookingDetail }) {
     <BookingMenu booking={booking} actions={menuActions} variant="page" />
   );
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 max-md:pt-1">
       <div className="min-w-60 flex-1">
-        <div className="flex items-center gap-2.5 max-md:min-h-10">
+        <div className="flex items-center gap-2.5">
           <Link
             to="/booking-requests"
             aria-label="Back to booking requests"
@@ -132,7 +136,7 @@ function Heading({ booking }: { booking: BookingDetail }) {
           </h1>
           {phone && menu}
         </div>
-        <p className="mt-1.5 text-sm leading-[17px] text-body max-md:mt-1 max-md:leading-5">
+        <p className="mt-1.5 text-sm leading-[17px] text-body max-md:leading-5">
           {facts.filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -159,10 +163,10 @@ function Card({
 }) {
   return (
     <section aria-label={title} className="rounded-2xl bg-white max-md:-mx-3">
-      <h2 className="border-b border-line px-4 py-3 text-lg leading-[1.45] font-semibold max-md:py-3.5">
+      <h2 className="border-b border-line px-4 py-3 text-lg leading-[1.45] font-semibold max-md:px-3 max-md:py-3.5">
         {title}
       </h2>
-      {flush ? children : <div className="p-4">{children}</div>}
+      {flush ? children : <div className="p-4 max-md:px-3">{children}</div>}
     </section>
   );
 }
@@ -229,10 +233,12 @@ function Matches({
   const isTeam = booking.coverage === 'whole_team';
   const isPending = booking.status === 'pending_review';
   const hasConflict = booking.flags.some(({ kind }) => kind === 'conflict');
-  // With nothing left out, every match has the status of the request (Figma 09, 11 and 22d).
+  // With nothing left out, every match has the status of the request (Figma 09, 11, 15 and 22d).
   // A cancelled match says so in its own row (22i).
   const showLastColumn =
-    !['approved', 'confirmed', 'cancelled'].includes(booking.status) ||
+    isPending ||
+    // A phone has the banner only (Figma 16 – Mobile).
+    (booking.status === 'unavailable' && !phone) ||
     isPartlyApproved(booking);
   const lastColumn = !isPending
     ? 'Status'
@@ -420,8 +426,7 @@ function PhoneMatch({
   /** The Status, Conflict or Same match column, if the request shows it. */
   last: ReactNode;
 }) {
-  const muted =
-    booking.status === 'unavailable' || match.unavailable || match.cancelled;
+  const muted = match.unavailable || match.cancelled;
   const facts = [
     match.time_label,
     match.field,
@@ -431,7 +436,8 @@ function PhoneMatch({
     `${match.format_label ?? ''}${match.add_on ? extras[match.add_on] : ''}`,
   ];
   const struck = match.cancelled && 'line-through';
-  const noteClass = 'border-t border-line px-4 py-4 text-[13px] leading-[18px]';
+  const noteClass =
+    'border-t border-line bg-canvas/70 px-3 py-4 text-[13px] leading-[18px] text-body';
   return (
     <li
       className={cn(
@@ -439,8 +445,8 @@ function PhoneMatch({
         muted && 'text-muted',
       )}
     >
-      <div className="flex gap-3 px-4 py-4">
-        <div className={cn('min-w-0 flex-1', struck)}>
+      <div className="flex justify-between gap-3 px-3 py-4">
+        <div className={cn('max-w-[260px] min-w-0 flex-1', struck)}>
           <p className="text-sm leading-5 font-semibold">
             {`Match ${match.match_number} · ${match.day_label}`}
           </p>
@@ -694,7 +700,7 @@ function PhonePlayer({
   children: ReactNode;
 }) {
   return (
-    <li className="border-t border-line p-4 first:border-t-0">
+    <li className="border-t border-line px-3 py-4 first:border-t-0">
       <p className="text-sm leading-5 font-semibold">{title}</p>
       <dl className="mt-2 flex flex-col gap-2">{children}</dl>
     </li>
@@ -719,13 +725,20 @@ function Fact({
       className={cn(
         'flex justify-between gap-4',
         strong
-          ? 'text-sm leading-[17px] font-semibold'
+          ? 'text-sm leading-[17px] font-semibold max-md:leading-5'
           : 'text-[13px] leading-4 max-md:leading-[18px]',
         struck && 'line-through',
       )}
     >
       {/* Darker on a phone (Figma 05 – Mobile). */}
-      <dt className={cn(!strong && 'text-muted max-md:text-body')}>{label}</dt>
+      <dt
+        className={cn(
+          'max-md:text-[13px] max-md:text-body',
+          !strong && 'text-muted',
+        )}
+      >
+        {label}
+      </dt>
       <dd
         className={cn(
           'min-w-0 text-right break-words',
@@ -765,6 +778,7 @@ function Pricing({ booking }: { booking: BookingDetail }) {
   const deposit = `(${depositBreakdown(booking)})`;
   // Each payment says it was refunded, so no Refunded line (Figma 22d2).
   const refunded = isAllRefunded(booking) ? ' · refunded' : '';
+  const isUnavailable = booking.status === 'unavailable';
   return (
     <Card title="Pricing">
       <dl className="flex flex-col gap-2">
@@ -796,11 +810,15 @@ function Pricing({ booking }: { booking: BookingDetail }) {
           <Fact label={`Deposit paid ${deposit}${refunded}`}>
             {money(pricing.deposit_paid_cents)}
           </Fact>
+        ) : isUnavailable ? (
+          // Figma 16
+          <Fact label="Deposit">Not taken</Fact>
         ) : (
           <Fact
             label={`Deposit ${deposit}${booking.status === 'approved' ? ' · due' : ''}`}
           >
             {money(booking.deposit_cents)}
+            {booking.status === 'expired' && ' · not paid'}
           </Fact>
         )}
         {!refunded &&
@@ -825,7 +843,7 @@ function Pricing({ booking }: { booking: BookingDetail }) {
                     : 'Balance due'
               }
             >
-              {money(booking.balance_cents)}
+              {isUnavailable ? null : money(booking.balance_cents)}
             </Fact>
           )
         )}
@@ -856,6 +874,16 @@ function PricingNote({ booking }: { booking: BookingDetail }) {
     text = balanceLinkSent(booking)
       ? 'The final files are delivered after the balance is paid.'
       : 'Collect the balance after the review version and agreed revisions, before the final files. Send a Stripe link or an invoice.';
+  } else if (booking.status === 'unavailable') {
+    // Figma 16
+    text = 'No payment was taken for this request.';
+  } else if (booking.status === 'expired') {
+    // Figma 17
+    const hours = pricing?.deposits.payment_window_hours;
+    text = `The slot is released. A new link restarts the ${hours ? `${hours}-hour` : 'payment'} window.`;
+  } else if (isPaidInFull(booking)) {
+    // Figma 15 and 15b
+    text = 'Paid in full. Nothing left to collect.';
   } else if (booking.status === 'approved') {
     text = isPartlyApproved(booking)
       ? 'The balance is collected after the review version and revisions.'
@@ -909,13 +937,16 @@ function InternalNotes({ booking }: { booking: BookingDetail }) {
   return (
     <Card title="Internal notes">
       {booking.internal_notes.length > 0 && (
-        <ul className="mb-4 flex flex-col gap-3">
+        <ul className="mb-4 flex flex-col gap-3 max-md:mb-3">
           {booking.internal_notes.map((note) => (
-            <li key={note.id} className="rounded-lg bg-canvas px-2.5 py-2">
-              <p className="text-[13px] leading-[1.4] break-words whitespace-pre-line">
+            <li
+              key={note.id}
+              className="rounded-lg bg-canvas px-2.5 py-2 max-md:px-3 max-md:py-2.5"
+            >
+              <p className="text-[13px] leading-[1.4] break-words whitespace-pre-line max-md:text-sm max-md:leading-5">
                 {note.body}
               </p>
-              <p className="mt-0.5 text-xs leading-[1.45] text-muted">
+              <p className="mt-0.5 text-xs leading-[1.45] text-muted max-md:mt-1 max-md:leading-[15px] max-md:text-body">
                 {`${note.created_by_name} · ${dateTimeLabel(note.created_at)}`}
               </p>
             </li>
@@ -929,7 +960,7 @@ function InternalNotes({ booking }: { booking: BookingDetail }) {
           maxLength={2000}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-[13px] outline-none placeholder:text-muted focus-visible:border-ink"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-[13px] outline-none placeholder:text-muted focus-visible:border-ink max-md:text-sm"
         />
         <button
           type="submit"

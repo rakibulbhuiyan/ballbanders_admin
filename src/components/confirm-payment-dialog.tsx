@@ -17,6 +17,7 @@ import { inputClass } from '@/components/form-field';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
 import { dateTimeLabel, money, parseMoney, shortDate } from '@/lib/format';
+import { usePhone } from '@/lib/use-phone';
 
 type DialogProps = {
   loading: boolean;
@@ -29,7 +30,7 @@ type DialogProps = {
 };
 type Outside = Extract<ReceivedPayment, { source: 'outside_stripe' }>;
 
-/** The words that differ between the deposit (Figma 10 to 10e) and the balance (Figma 20). */
+/** The words that differ between the deposit (Figma 10 to 10e) and the balance (Figma 20; 14 on a phone). */
 const texts = {
   deposit: {
     title: 'Confirm deposit',
@@ -63,8 +64,14 @@ const methods: { value: Outside['method']; label: string }[] = [
 export function ConfirmPaymentDialog({
   id,
   kind,
+  startOutside = false,
   ...props
-}: DialogProps & { id: string; kind: PaymentKind }) {
+}: DialogProps & {
+  id: string;
+  kind: PaymentKind;
+  /** Opens on Paid outside Stripe. */
+  startOutside?: boolean;
+}) {
   const detail = useQuery(bookingQueries.detail(id));
   const text = texts[kind];
   if (detail.data)
@@ -72,6 +79,7 @@ export function ConfirmPaymentDialog({
       <ConfirmPayment
         {...props}
         kind={kind}
+        startOutside={startOutside}
         text={text}
         booking={detail.data}
       />
@@ -93,16 +101,26 @@ export function ConfirmPaymentDialog({
 function ConfirmPayment({
   booking,
   kind,
+  startOutside,
   text,
   loading,
   error,
   onEdit,
   onConfirm,
   onClose,
-}: DialogProps & { booking: BookingDetail; kind: PaymentKind; text: Texts }) {
+}: DialogProps & {
+  booking: BookingDetail;
+  kind: PaymentKind;
+  startOutside: boolean;
+  text: Texts;
+}) {
+  // The balance has its own words on a phone (Figma 14 to 14d – Mobile).
+  const phoneBalance = usePhone() && kind === 'balance';
   const queryClient = useQueryClient();
   const sourceName = useId();
-  const [source, setSource] = useState<ReceivedPayment['source']>('stripe');
+  const [source, setSource] = useState<ReceivedPayment['source']>(
+    startOutside ? 'outside_stripe' : 'stripe',
+  );
   const [reference, setReference] = useState('');
   const check = useMutation({
     mutationFn: (value: string) => checkStripe(booking.id, kind, value),
@@ -147,7 +165,11 @@ function ConfirmPayment({
     <Dialog
       // "Confirm balance payment · R-1036" (Figma 20c)
       title={`${text.title} · ${booking.request_number}`}
-      description={`Stripe normally confirms this by itself. Use this only if ${booking.request_number} still shows “${text.noun} due” after the customer paid.`}
+      description={
+        phoneBalance && source === 'outside_stripe'
+          ? `Use this when ${booking.request_number} paid the balance outside Stripe, for example by bank transfer or cash.`
+          : `Stripe normally confirms this by itself. Use this only if ${booking.request_number} still shows “${text.noun} due” after the customer paid.`
+      }
       confirmLabel={source === 'stripe' ? text.confirm : 'Record payment'}
       disabled={!body}
       loading={loading}
@@ -158,7 +180,7 @@ function ConfirmPayment({
       <fieldset disabled={loading} className="contents">
         <fieldset
           aria-label="How was it paid?"
-          className="mt-[18px] grid grid-cols-2 gap-1 rounded-full bg-canvas p-1 max-md:mt-[22px]"
+          className="mt-[18px] grid grid-cols-2 gap-1 rounded-full bg-canvas p-1 max-md:mt-5"
         >
           {sources.map(({ value, label }) => (
             <label
@@ -193,12 +215,14 @@ function ConfirmPayment({
               link
                 ? `${link.method_label} · ${link.sent_at ? shortDate(link.sent_at) : 'not emailed'}`
                 : 'No link',
+              'medium',
             ],
           ]}
         />
         {source === 'stripe' ? (
           <StripeLookup
             text={text}
+            phoneBalance={phoneBalance}
             requestNumber={booking.request_number}
             reference={reference}
             onChange={(value) => {
@@ -239,6 +263,7 @@ function ConfirmPayment({
 
 function StripeLookup({
   text,
+  phoneBalance,
   requestNumber,
   reference,
   onChange,
@@ -248,6 +273,7 @@ function StripeLookup({
   onCheck,
 }: {
   text: Texts;
+  phoneBalance: boolean;
   requestNumber: string;
   reference: string;
   onChange: (reference: string) => void;
@@ -266,14 +292,14 @@ function StripeLookup({
 
   return (
     <>
-      <form onSubmit={onSubmit} className="mt-4 max-md:mt-[18px]">
+      <form onSubmit={onSubmit} className="mt-4">
         <label
           htmlFor={inputId}
-          className="block text-[13px] leading-4 font-medium"
+          className="block text-[13px] leading-4 font-medium max-md:leading-[18px]"
         >
           Stripe payment ID or invoice number *
         </label>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex items-center gap-2">
           <input
             id={inputId}
             required
@@ -283,7 +309,7 @@ function StripeLookup({
             placeholder="e.g. pi_3Q…"
             value={reference}
             onChange={(event) => onChange(event.target.value)}
-            className={cn(inputClass, 'max-md:h-[42px]')}
+            className={inputClass}
           />
           <button
             type="submit"
@@ -305,6 +331,7 @@ function StripeLookup({
         ) : result ? (
           <CheckResult
             text={text}
+            phoneBalance={phoneBalance}
             result={result}
             requestNumber={requestNumber}
           />
@@ -321,10 +348,12 @@ function StripeLookup({
 /** The four answers of Stripe. Figma 10a, 10b, 10c and 10e. */
 function CheckResult({
   text,
+  phoneBalance,
   result: { result, message, payment, expected_cents },
   requestNumber,
 }: {
   text: Texts;
+  phoneBalance: boolean;
   result: StripeCheck;
   requestNumber: string;
 }) {
@@ -332,18 +361,19 @@ function CheckResult({
     return (
       <>
         <div className="mt-6 rounded-lg bg-green-bg p-4">
-          <p className="text-sm leading-[17px] font-semibold text-green">
+          <p className="text-sm leading-[17px] font-semibold text-green max-md:leading-5">
             Payment found in Stripe
           </p>
           {payment && (
             <DialogRows
-              className="mt-3 max-md:mt-3.5"
+              className="mt-3"
               rows={[
                 [
                   'Amount',
                   `${money(payment.amount_cents)} · matches the ${text.noun}`,
+                  'medium',
                 ],
-                ['Paid', dateTimeLabel(payment.paid_at)],
+                ['Paid', dateTimeLabel(payment.paid_at), 'medium'],
                 ...optionalRow('Method', payment.method_label),
                 ...optionalRow('Customer', payment.customer_email),
               ]}
@@ -351,7 +381,7 @@ function CheckResult({
           )}
         </div>
         <Hint>
-          {`${requestNumber} moves to ${text.becomes}. Saved to the booking history with your name and the time.`}
+          {`${requestNumber} moves to ${text.becomes}. ${phoneBalance ? 'Final files ready for delivery.' : 'Saved to the booking history with your name and the time.'}`}
         </Hint>
       </>
     );
@@ -360,20 +390,27 @@ function CheckResult({
     const paid = payment?.amount_cents ?? 0;
     const missing = expected_cents - paid;
     return (
-      <Problem
-        title={`Amount doesn’t match the ${text.noun}`}
-        message={message}
-      >
-        <DialogRows
-          className="mt-3 max-md:mt-3.5"
-          rows={[
-            ['Paid in Stripe', money(paid)],
-            missing > 0
-              ? ['Still missing', money(missing)]
-              : ['Paid too much', money(-missing)],
-          ]}
-        />
-      </Problem>
+      <>
+        <Problem
+          title={`Amount doesn’t match the ${text.noun}`}
+          message={message}
+        >
+          <DialogRows
+            className="mt-3"
+            rows={[
+              ['Paid in Stripe', money(paid), 'medium'],
+              missing > 0
+                ? ['Still missing', money(missing), 'medium']
+                : ['Paid too much', money(-missing), 'medium'],
+            ]}
+          />
+        </Problem>
+        {phoneBalance && (
+          <Hint>
+            {`${text.confirm} stays off until the full ${text.noun} is paid.`}
+          </Hint>
+        )}
+      </>
     );
   }
 
@@ -383,6 +420,7 @@ function CheckResult({
       <Problem
         title={isUsed ? 'Payment already used' : 'No payment found'}
         message={message}
+        roomy={phoneBalance}
       />
       <Hint>
         {isUsed
@@ -397,20 +435,23 @@ function CheckResult({
 const optionalRow = (
   label: string,
   value: string | null,
-): [string, string][] => (value ? [[label, value]] : []);
+): [string, string, 'medium'][] => (value ? [[label, value, 'medium']] : []);
 
 function Problem({
   title,
   message,
+  roomy = false,
   children,
 }: {
   title: string;
   message: string;
+  /** The message is not close under the title on a phone (Figma 14b – Mobile). */
+  roomy?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="mt-6 rounded-lg bg-danger-bg p-4">
-      <p className="flex items-center gap-2 text-sm leading-[17px] font-semibold text-danger">
+      <p className="flex items-center gap-2 text-sm leading-[17px] font-semibold text-danger max-md:leading-5">
         <img src={alertIcon} alt="" width={16} height={16} />
         {title}
       </p>
@@ -419,7 +460,7 @@ function Problem({
       <p
         className={cn(
           'mt-3 text-[13px] leading-4 text-body max-md:leading-[18px]',
-          !children && 'max-md:mt-1.5',
+          !children && !roomy && 'max-md:mt-1.5',
         )}
       >
         {message}
@@ -456,7 +497,7 @@ function OutsideForm({
 }) {
   return (
     <>
-      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4">
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 max-md:[--field-height:42px]">
         <Field label="Amount received *">
           <input
             inputMode="decimal"
@@ -525,8 +566,8 @@ function Field({
   return (
     <label
       className={cn(
-        // On a phone the label line is taller (Figma 10d and 14d – Mobile).
-        'block text-[13px] leading-4 font-medium max-md:leading-5',
+        // On a phone the label line and the field are taller (Figma 14d – Mobile).
+        'block text-[13px] leading-4 font-medium max-md:leading-[18px]',
         wide && 'col-span-2',
       )}
     >

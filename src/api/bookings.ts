@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 import { api } from './client';
 import { unwrap } from './errors';
+import { pricingQueries, type Pricing } from './pricing';
 import type { paths } from './schema';
 
 type Ok<Path extends keyof paths> = paths[Path] extends {
@@ -24,6 +25,9 @@ export const isBooked = (match: BookingMatch) =>
 /** Approved without some of its matches (Figma 05b). */
 export const isPartlyApproved = (booking: BookingDetail) =>
   booking.matches.some((match) => match.unavailable !== null);
+/** Nothing left to pay. A delivered booking can still owe its balance. */
+export const isPaidInFull = (booking: BookingDetail) =>
+  booking.balance_paid_at !== null;
 /** The balance link the customer got by email and can still pay (Figma 13). */
 export const balanceLinkSent = (booking: BookingDetail) => {
   const link = booking.balance_link;
@@ -32,7 +36,11 @@ export const balanceLinkSent = (booking: BookingDetail) => {
     : null;
 };
 export type BookingStatus = BookingRow['status'];
-export type BookingAction = BookingRow['actions'][number];
+/**
+ * `mark_delivered` (Figma 15c) is not in the API yet. The ⋯ menu shows it once the API lists it
+ * among the actions of a request.
+ */
+export type BookingAction = BookingRow['actions'][number] | 'mark_delivered';
 export type BookingCounts = Ok<'/admin/booking-requests/counts'>;
 export type PaymentToCollect =
   Ok<'/admin/payments/to-collect'>['results'][number];
@@ -69,8 +77,8 @@ function tabFilter(tab: BookingTab) {
     : { status: tab };
 }
 
-/** The request's `flags` only say which request it overlaps. The schedule says which match. */
-async function findOverlaps(id: string, eventId: string): Promise<Overlaps> {
+/** Every match on the schedule of an event. */
+async function eventMatches(eventId: string) {
   const matches: ScheduleMatch[] = [];
   for (let page = 1, more = true; more; page += 1) {
     // One after the other: each page says whether there is a next one.
@@ -83,6 +91,12 @@ async function findOverlaps(id: string, eventId: string): Promise<Overlaps> {
     matches.push(...result.results);
     more = result.next !== null;
   }
+  return matches;
+}
+
+/** The request's `flags` only say which request it overlaps. The schedule says which match. */
+async function findOverlaps(id: string, eventId: string): Promise<Overlaps> {
+  const matches = await eventMatches(eventId);
   const byId = new Map(matches.map((match) => [match.id, match]));
   return Object.fromEntries(
     matches
@@ -98,6 +112,60 @@ async function findOverlaps(id: string, eventId: string): Promise<Overlaps> {
           };
         }),
       ]),
+  );
+}
+
+type Slot = Pick<ScheduleMatch, 'starts_at' | 'field' | 'age_group'>;
+
+/** The backend's rule for two matches of one event (its schedule-rules.ts, `matchesClash`). */
+function isClash(a: Slot, b: Slot, rules: Pricing['conflict_check']) {
+  const place = (slot: Slot) => slot.field.trim().toLowerCase();
+  const start = (slot: Slot) => Date.parse(slot.starts_at);
+  const sameField = place(a) === place(b);
+  // The same game, filmed once.
+  if (sameField && start(a) === start(b)) return false;
+  const busy: Record<string, number> = rules.busy_minutes;
+  const end = (slot: Slot) =>
+    start(slot) +
+    ((busy[slot.age_group ?? ''] ?? Math.max(...Object.values(busy))) +
+      (sameField ? 0 : rules.travel_minutes)) *
+      60_000;
+  return start(b) < end(a) && start(a) < end(b);
+}
+
+/**
+ * The bookings that took the time of an expired request (Figma 17a). An expired request is off
+ * the schedule and has no `flags`, so this compares it with the other matches of its event.
+ */
+async function findExpiredConflicts(
+  booking: BookingDetail,
+  rules: Pricing['conflict_check'],
+): Promise<Overlaps> {
+  const others = (await eventMatches(booking.event_id)).filter(
+    (other) =>
+      // A request still under review holds no slot.
+      other.status !== 'pending_review' &&
+      other.booking_request.id !== booking.id,
+  );
+  return Object.fromEntries(
+    booking.matches.filter(isBooked).map((match) => [
+      match.id,
+      others
+        .filter((other) => isClash(match, other, rules))
+        .map((other) => ({
+          kind: 'conflict' as const,
+          label: `Conflict with ${other.booking_request.request_number}`,
+          detail: null,
+          booking_request_id: other.booking_request.id,
+          request_number: other.booking_request.request_number,
+          match_id: other.id,
+          starts_at: other.starts_at,
+          time_label: other.time_label,
+          field: other.field,
+          customerName: other.booking_request.customer_name,
+          statusLabel: other.status_label,
+        })),
+    ]),
   );
 }
 
@@ -144,6 +212,17 @@ export const bookingQueries = {
     queryOptions({
       queryKey: [...bookingsKey, 'overlaps', id, eventId],
       queryFn: () => findOverlaps(id, eventId),
+    }),
+  expiredConflicts: (id: string) =>
+    queryOptions({
+      queryKey: [...bookingsKey, 'expired-conflicts', id],
+      queryFn: async ({ client }) => {
+        const [booking, pricing] = await Promise.all([
+          client.fetchQuery(bookingQueries.detail(id)),
+          client.fetchQuery(pricingQueries.published()),
+        ]);
+        return findExpiredConflicts(booking, pricing.conflict_check);
+      },
     }),
   /** The numbers on the tabs. With a search: of the requests it finds. */
   counts: (search = '') =>
@@ -281,6 +360,25 @@ export const markUnavailable = (id: string, body: Unavailability) =>
       body,
     }),
   );
+
+type ActionResult = Awaited<ReturnType<typeof markUnavailable>>;
+
+/**
+ * The final files were sent (Figma 15a). Not in the API yet, so not in its types either: the path
+ * follows mark-unavailable. Nothing calls it until the API lists the `mark_delivered` action.
+ */
+export const markDelivered = (id: string, note?: string) => {
+  const post = api.POST as unknown as (
+    path: '/admin/booking-requests/{id}/mark-delivered',
+    init: ReturnType<typeof byId> & { body: { note?: string } },
+  ) => Promise<{ data?: ActionResult; error?: unknown; response: Response }>;
+  return unwrap(
+    post('/admin/booking-requests/{id}/mark-delivered', {
+      ...byId(id),
+      body: { note },
+    }),
+  );
+};
 
 export type StripeCheck =
   paths['/admin/booking-requests/{id}/stripe-check']['post']['responses'][200]['content']['application/json'];
