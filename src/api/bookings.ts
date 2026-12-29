@@ -263,13 +263,13 @@ export const bookingQueries = {
         ),
     }),
   /** The title and the event tabs. An empty event id: the next 7 days. */
-  scheduleOverview: (eventId: string, confirmedOnly: boolean) =>
+  scheduleOverview: (eventId: string) =>
     queryOptions({
-      queryKey: [...bookingsKey, 'schedule-overview', eventId, confirmedOnly],
+      queryKey: [...bookingsKey, 'schedule-overview', eventId],
       queryFn: () =>
         unwrap(
           api.GET('/admin/schedule/overview', {
-            params: { query: scheduleFilter(eventId, confirmedOnly) },
+            params: { query: { event_id: eventId || undefined } },
           }),
         ),
       placeholderData: keepPreviousData,

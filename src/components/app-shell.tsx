@@ -250,23 +250,14 @@ function Sidebar({
 }
 
 /**
- * A phone has the sidebar's search under the title of the Dashboard and Booking requests. Its text
- * is Figma 25c – Mobile's: the API finds players and clubs too.
+ * A phone has the sidebar's search under the title of the Dashboard and Booking requests.
  */
 export function PhoneSearch() {
-  return usePhone() ? (
-    <SearchBox collapsed={false} placeholder="ID, name, player or club" />
-  ) : null;
+  return usePhone() ? <SearchBox collapsed={false} /> : null;
 }
 
 /** Opens the search pop-up. On a searched list it shows the search (Figma 25c). */
-function SearchBox({
-  collapsed,
-  placeholder = SEARCH_PLACEHOLDER,
-}: {
-  collapsed: boolean;
-  placeholder?: string;
-}) {
+function SearchBox({ collapsed }: { collapsed: boolean }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const applied =
@@ -288,7 +279,7 @@ function SearchBox({
       >
         <img src={searchIcon} alt="" width={20} height={20} />
         <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>
-          {applied || placeholder}
+          {applied || SEARCH_PLACEHOLDER}
         </span>
       </button>
       {open && (

@@ -41,16 +41,18 @@ export function SchedulePage() {
       ...(id && { event: id }),
       ...(confirmed && { show: 'confirmed' }),
     });
-  const overview = useQuery(
-    bookingQueries.scheduleOverview(eventId, confirmedOnly),
-  );
+  // Of every match, also with "Confirmed only" (Figma 18f).
+  const overview = useQuery(bookingQueries.scheduleOverview(eventId));
   const { data } = overview;
+  const matches = useInfiniteQuery(
+    bookingQueries.scheduleMatches(eventId, confirmedOnly),
+  );
 
   const csv = useMutation({
     mutationFn: () => exportSchedule(eventId, confirmedOnly),
     onSuccess: (name) =>
       toast(
-        `${name} downloaded · ${count(data?.match_count ?? 0, 'match', 'matches')}`,
+        `${name} downloaded · ${count(matches.data?.pages[0]?.count ?? 0, 'match', 'matches')}`,
       ),
     onError: (error) => toast(errorMessage(error), 'error'),
   });
@@ -86,9 +88,7 @@ export function SchedulePage() {
               {data?.title ?? (eventId ? 'Event' : 'Next 7 days')}
             </h2>
             <p className="mt-0.5 min-h-[18px] text-[13px] leading-[1.4] text-body max-md:max-w-[210px] max-md:leading-[18px]">
-              {/* Until the new count is here, it is the one of the other filter. */}
-              {data &&
-                facts(data, confirmedOnly && !overview.isPlaceholderData)}
+              {data && facts(data)}
             </p>
           </div>
           {/* A phone has it under the tabs (Figma 18 – Mobile). */}
@@ -183,23 +183,13 @@ function StatusFilter({
   );
 }
 
-/** "16 matches", "5 confirmed matches" or "no matches yet" */
-function countLabel(matchCount: number, confirmedOnly: boolean) {
-  const kind = confirmedOnly ? 'confirmed ' : '';
-  return matchCount > 0
-    ? count(matchCount, `${kind}match`, `${kind}matches`)
-    : `no ${kind}matches yet`;
-}
-
 /** "Sat, Oct 24 – Fri, Oct 30 · 16 matches · all events" or "Oct 30–Nov 1 · Richmond, VA" */
-function facts(
-  { event, range_label, match_count }: ScheduleOverview,
-  confirmedOnly: boolean,
-) {
+function facts({ event, range_label, match_count }: ScheduleOverview) {
   if (event)
     // Without the year, unless the event runs into the next one.
     return `${event.dates_label.replace(/^([^,]*), \d{4}$/, '$1')} · ${event.location}`;
-  const matches = countLabel(match_count, confirmedOnly);
+  const matches =
+    match_count > 0 ? count(match_count, 'match', 'matches') : 'no matches yet';
   return `${range_label} · ${matches} · all events`;
 }
 
@@ -273,6 +263,15 @@ function Days({
     // The next page can be all hidden rows of the last day.
     void loadUntil((rows) => visible(rows).length > shown.length);
 
+  const empty = (
+    <Empty
+      isEvent={eventId !== ''}
+      confirmedOnly={confirmedOnly}
+      hasEvents={hasEvents}
+    />
+  );
+  if (phone && query.isSuccess && matches.length === 0)
+    return <div className={cn(phoneCard, 'px-3 py-4')}>{empty}</div>;
   if (phone)
     return (
       <PhoneDays
@@ -310,15 +309,7 @@ function Days({
     );
 
   if (matches.length === 0)
-    return query.isSuccess ? (
-      <Empty
-        isEvent={eventId !== ''}
-        confirmedOnly={confirmedOnly}
-        hasEvents={hasEvents}
-      />
-    ) : (
-      <QueryMessage query={query} empty="" />
-    );
+    return query.isSuccess ? empty : <QueryMessage query={query} empty="" />;
 
   return (
     <div
@@ -361,7 +352,9 @@ function Days({
       {query.hasNextPage && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[13px] leading-[1.4] text-muted">
-            {`Showing ${shown.length} of ${query.data?.pages[0]?.count} ${confirmedOnly ? 'confirmed ' : eventId ? '' : 'upcoming '}matches`}
+            {confirmedOnly
+              ? `Showing ${count(shown.length, 'confirmed match', 'confirmed matches')}`
+              : `Showing ${shown.length} of ${query.data?.pages[0]?.count} ${eventId ? '' : 'upcoming '}matches`}
           </p>
           <button
             type="button"

@@ -78,13 +78,13 @@ function serveSchedule() {
     query.get('confirmed_only') === 'true';
   return serveApi({
     ...shell,
-    'GET /admin/schedule/overview': (_body, query) => ({
+    'GET /admin/schedule/overview': () => ({
       view: 'upcoming',
       title: 'Next 7 days',
       range_label: 'Sat, Oct 24 – Fri, Oct 30',
       event: null,
       tabs: [{ event_id: 'mls', name: 'MLS NEXT Flex' }],
-      match_count: isConfirmed(query) ? 2 : 6,
+      match_count: 6,
     }),
     'GET /admin/schedule/matches': (_body, query) => {
       const number = Number(query.get('page') ?? 1);
@@ -280,7 +280,8 @@ it('has a Clear search link in place of the menu on the results of a search (25c
   expect(
     await screen.findByRole('button', { name: 'Actions for the requests' }),
   ).toBeVisible();
-  expect(screen.getByText('ID, name, player or club')).toBeVisible();
+  // Under the title, and in the menu.
+  expect(screen.getAllByText('ID, name, player or club')).toHaveLength(2);
 });
 
 it('folds the other matches of Edit booking to cards (22a)', async () => {

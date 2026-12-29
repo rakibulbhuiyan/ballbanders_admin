@@ -446,12 +446,11 @@ it('shows only the confirmed matches, in the address and the CSV too (18c)', asy
   );
 
   await userEvent.click(screen.getByRole('button', { name: 'Confirmed only' }));
-  expect(
-    await screen.findByText(
-      'Sat, Oct 24 – Fri, Oct 30 · 1 confirmed match · all events',
-    ),
-  ).toBeVisible();
   await waitFor(() => expect(shown()).toEqual(['R-1040']));
+  // The header still counts every match.
+  expect(
+    screen.getByText('Sat, Oct 24 – Fri, Oct 30 · 2 matches · all events'),
+  ).toBeVisible();
   expect(router.state.location.search).toBe('?show=confirmed');
   await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
   expect(await screen.findByText('s.csv downloaded · 1 match')).toBeVisible();
@@ -466,6 +465,15 @@ it('shows only the confirmed matches, in the address and the CSV too (18c)', asy
   ).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'All matches' }));
   expect(await screen.findByRole('link', { name: 'R-1042' })).toBeVisible();
+});
+
+it('counts the confirmed matches on screen (18f)', async () => {
+  serve({ '': [...range(1001, 6), ...range(1007, 6, '2026-10-25')] });
+  renderApp('/schedule?show=confirmed');
+  expect(await screen.findByText('Showing 6 confirmed matches')).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Load more matches' }),
+  ).toBeVisible();
 });
 
 it('says so when there are no matches', async () => {

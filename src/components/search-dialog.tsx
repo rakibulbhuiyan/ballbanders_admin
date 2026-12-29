@@ -20,7 +20,7 @@ import { QueryMessage } from '@/components/query-message';
 import { count } from '@/lib/format';
 import { useSettled } from '@/lib/use-settled';
 
-export const SEARCH_PLACEHOLDER = 'ID, name, email or event';
+export const SEARCH_PLACEHOLDER = 'ID, name, player or club';
 
 /**
  * Figma 25 results, 25a no results, 25b many results. It searches while the admin types.
