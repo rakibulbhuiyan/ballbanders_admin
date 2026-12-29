@@ -25,6 +25,7 @@ const flex: EventRow = {
   league: { id: 'mls_next', name: 'MLS NEXT' },
   starts_on: '2026-10-24',
   ends_on: '2026-10-26',
+  unavailable_days: [],
   dates_label: 'Oct 24–26, 2026',
   location: 'Boyds, MD',
   time_zone: 'America/New_York',

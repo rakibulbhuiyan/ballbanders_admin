@@ -820,7 +820,7 @@ const paidInFull = {
   ...request,
   status: 'confirmed',
   flags: [],
-  actions: ['view', 'edit', 'cancel'],
+  actions: ['view', 'mark_delivered', 'edit', 'cancel'],
   deposit_paid_at: '2026-10-14T18:08:00.000Z',
   balance_paid_at: '2026-10-22T21:10:00.000Z',
   pricing: {
@@ -873,22 +873,19 @@ it('says a booking is paid in full (15)', async () => {
       exact: false,
     }),
   ).toBeVisible();
-  // The API has no way to mark it delivered yet.
-  expect(screen.queryByText('Mark as delivered')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Mark as delivered' }),
+  ).toBeVisible();
 });
 
-it('marks a booking as delivered once the API allows it (15a)', async () => {
+it('marks a booking as delivered (15a)', async () => {
   const user = userEvent.setup();
-  const calls = serve(
-    { ...paidInFull, actions: ['view', 'mark_delivered'] },
-    [],
-    {
-      'POST /admin/booking-requests/id-1050/mark-delivered': () => ({
-        message: 'R-1050 marked as delivered',
-        email_sent: null,
-      }),
-    },
-  );
+  const calls = serve(paidInFull, [], {
+    'POST /admin/booking-requests/id-1050/mark-delivered': () => ({
+      message: 'R-1050 marked as delivered',
+      email_sent: null,
+    }),
+  });
   open();
   await user.click(
     await screen.findByRole('button', { name: 'Mark as delivered' }),

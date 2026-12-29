@@ -36,11 +36,7 @@ export const balanceLinkSent = (booking: BookingDetail) => {
     : null;
 };
 export type BookingStatus = BookingRow['status'];
-/**
- * `mark_delivered` (Figma 15c) is not in the API yet. The ⋯ menu shows it once the API lists it
- * among the actions of a request.
- */
-export type BookingAction = BookingRow['actions'][number] | 'mark_delivered';
+export type BookingAction = BookingRow['actions'][number];
 export type BookingCounts = Ok<'/admin/booking-requests/counts'>;
 export type PaymentToCollect =
   Ok<'/admin/payments/to-collect'>['results'][number];
@@ -76,6 +72,12 @@ function tabFilter(tab: BookingTab) {
     ? { has_conflict: 'true' as const }
     : { status: tab };
 }
+
+/** Confirmed only: also those paid in full or delivered. */
+const scheduleFilter = (eventId: string, confirmedOnly: boolean) => ({
+  event_id: eventId || undefined,
+  confirmed_only: confirmedOnly ? ('true' as const) : undefined,
+});
 
 /** Every match on the schedule of an event. */
 async function eventMatches(eventId: string) {
@@ -261,26 +263,26 @@ export const bookingQueries = {
         ),
     }),
   /** The title and the event tabs. An empty event id: the next 7 days. */
-  scheduleOverview: (eventId: string) =>
+  scheduleOverview: (eventId: string, confirmedOnly: boolean) =>
     queryOptions({
-      queryKey: [...bookingsKey, 'schedule-overview', eventId],
+      queryKey: [...bookingsKey, 'schedule-overview', eventId, confirmedOnly],
       queryFn: () =>
         unwrap(
           api.GET('/admin/schedule/overview', {
-            params: { query: { event_id: eventId || undefined } },
+            params: { query: scheduleFilter(eventId, confirmedOnly) },
           }),
         ),
       placeholderData: keepPreviousData,
     }),
-  scheduleMatches: (eventId: string) =>
+  scheduleMatches: (eventId: string, confirmedOnly: boolean) =>
     infiniteQueryOptions({
-      queryKey: [...bookingsKey, 'schedule-matches', eventId],
+      queryKey: [...bookingsKey, 'schedule-matches', eventId, confirmedOnly],
       queryFn: ({ pageParam }) =>
         unwrap(
           api.GET('/admin/schedule/matches', {
             params: {
               query: {
-                event_id: eventId || undefined,
+                ...scheduleFilter(eventId, confirmedOnly),
                 page: pageParam,
                 page_size: 10,
               },
@@ -361,24 +363,14 @@ export const markUnavailable = (id: string, body: Unavailability) =>
     }),
   );
 
-type ActionResult = Awaited<ReturnType<typeof markUnavailable>>;
-
-/**
- * The final files were sent (Figma 15a). Not in the API yet, so not in its types either: the path
- * follows mark-unavailable. Nothing calls it until the API lists the `mark_delivered` action.
- */
-export const markDelivered = (id: string, note?: string) => {
-  const post = api.POST as unknown as (
-    path: '/admin/booking-requests/{id}/mark-delivered',
-    init: ReturnType<typeof byId> & { body: { note?: string } },
-  ) => Promise<{ data?: ActionResult; error?: unknown; response: Response }>;
-  return unwrap(
-    post('/admin/booking-requests/{id}/mark-delivered', {
+/** The final files were sent (Figma 15a). Only once paid in full. The customer gets no email. */
+export const markDelivered = (id: string, note?: string) =>
+  unwrap(
+    api.POST('/admin/booking-requests/{id}/mark-delivered', {
       ...byId(id),
       body: { note },
     }),
   );
-};
 
 export type StripeCheck =
   paths['/admin/booking-requests/{id}/stripe-check']['post']['responses'][200]['content']['application/json'];
@@ -454,10 +446,10 @@ export async function exportBookings(tab: BookingTab, search = '') {
 }
 
 /** Downloads every match of the view as a CSV. Returns the file name. */
-export async function exportSchedule(eventId: string) {
+export async function exportSchedule(eventId: string, confirmedOnly: boolean) {
   return saveCsv(
     await api.GET('/admin/schedule/export.csv', {
-      params: { query: { event_id: eventId || undefined } },
+      params: { query: scheduleFilter(eventId, confirmedOnly) },
       parseAs: 'blob',
     }),
   );

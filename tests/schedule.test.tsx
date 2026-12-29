@@ -91,7 +91,12 @@ function serve(
   const read = (request: Request) => {
     const query = new URL(request.url).searchParams;
     const id = query.get('event_id') ?? '';
-    return { query, id, matches: schedules[id] };
+    const rows = schedules[id];
+    const matches =
+      query.get('confirmed_only') === 'true'
+        ? rows?.filter(({ status }) => status === 'confirmed')
+        : rows;
+    return { query, id, matches };
   };
   const notFound = () =>
     Response.json(
@@ -411,6 +416,56 @@ it('copies the deposit link of an approved request', async () => {
   await user.click(screen.getByRole('menuitem', { name: 'Copy deposit link' }));
   expect(await screen.findByText('Deposit link copied')).toBeVisible();
   expect(await navigator.clipboard.readText()).toBe('http://pay/abc');
+});
+
+it('shows only the confirmed matches, in the address and the CSV too (18c)', async () => {
+  const pending = { status: 'pending_review', status_label: 'Pending review' };
+  const calls = serve(
+    {
+      '': [match(1040), match(1041, '2026-10-24', pending)],
+      ecnl: [match(1042, '2026-10-24', pending)],
+    },
+    {
+      'GET /admin/schedule/export.csv': () =>
+        new Response('Date', {
+          headers: { 'Content-Disposition': 'attachment; filename="s.csv"' },
+        }),
+    },
+  );
+  URL.createObjectURL = () => 'blob:csv';
+  URL.revokeObjectURL = () => undefined;
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+    () => undefined,
+  );
+  const router = renderApp('/schedule');
+  await day('Sat, Oct 24');
+  expect(shown()).toEqual(['R-1040', 'R-1041']);
+  expect(screen.getByRole('button', { name: 'All matches' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmed only' }));
+  expect(
+    await screen.findByText(
+      'Sat, Oct 24 – Fri, Oct 30 · 1 confirmed match · all events',
+    ),
+  ).toBeVisible();
+  await waitFor(() => expect(shown()).toEqual(['R-1040']));
+  expect(router.state.location.search).toBe('?show=confirmed');
+  await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  expect(await screen.findByText('s.csv downloaded · 1 match')).toBeVisible();
+  expect(calls).toContain('GET /admin/schedule/export.csv?confirmed_only=true');
+
+  // None at this event: the switch stays, to go back.
+  await userEvent.click(
+    screen.getByRole('button', { name: 'ECNL Boys Showcase' }),
+  );
+  expect(
+    await screen.findByText('No confirmed matches at this event yet'),
+  ).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'All matches' }));
+  expect(await screen.findByRole('link', { name: 'R-1042' })).toBeVisible();
 });
 
 it('says so when there are no matches', async () => {

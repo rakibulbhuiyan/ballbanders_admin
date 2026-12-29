@@ -291,6 +291,16 @@ it('creates a booking for one player (22e, 22f)', async () => {
   ]);
 });
 
+it('opens no empty Video format list before a service is chosen', async () => {
+  serve();
+  await open();
+  const field = drawer().getByRole('combobox', { name: /^Video format/ });
+  expect(field).toHaveTextContent('Choose a service first');
+  await userEvent.click(field);
+  expect(field).toHaveAttribute('aria-expanded', 'false');
+  expect(drawer().queryByRole('listbox')).not.toBeInTheDocument();
+});
+
 it('folds what is filled in when a player or match is added (22e1, 22f2)', async () => {
   const calls = serve();
   await open();

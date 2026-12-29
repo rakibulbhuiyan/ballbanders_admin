@@ -23,7 +23,9 @@ export function Select({
   onChange: (value: string) => void;
 }) {
   const listId = useId();
-  const [open, setOpen] = useState(false);
+  const [isOpened, setOpen] = useState(false);
+  // No empty card. Options that are still loading show as soon as they are here.
+  const open = isOpened && options.length > 0;
   const [active, setActive] = useState(0);
   const selected = options.findIndex((option) => option.value === value);
   const optionId = (index: number) => `${listId}-${index}`;
@@ -99,7 +101,7 @@ export function Select({
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={open ? optionId(active) : undefined}
-        onClick={() => (open ? setOpen(false) : show())}
+        onClick={() => (isOpened ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
         className={cn(

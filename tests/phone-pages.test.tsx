@@ -73,18 +73,23 @@ function serveSchedule() {
       match(6, 'paid_in_full'),
     ],
   ];
+  const confirmed = [match(2, 'confirmed'), match(5, 'delivered')];
+  const isConfirmed = (query: URLSearchParams) =>
+    query.get('confirmed_only') === 'true';
   return serveApi({
     ...shell,
-    'GET /admin/schedule/overview': () => ({
+    'GET /admin/schedule/overview': (_body, query) => ({
       view: 'upcoming',
       title: 'Next 7 days',
       range_label: 'Sat, Oct 24 – Fri, Oct 30',
       event: null,
       tabs: [{ event_id: 'mls', name: 'MLS NEXT Flex' }],
-      match_count: 6,
+      match_count: isConfirmed(query) ? 2 : 6,
     }),
     'GET /admin/schedule/matches': (_body, query) => {
       const number = Number(query.get('page') ?? 1);
+      if (isConfirmed(query))
+        return page([confirmed[number - 1]!], 2, number < 2);
       return page(pages[number - 1]!, 6, number < 2);
     },
   });
@@ -126,7 +131,6 @@ it('shows only the confirmed matches, and keeps that in the address (18f)', asyn
     screen.getByRole('button', { name: 'Load more matches' }),
   );
   expect(await screen.findByText('Team 5')).toBeVisible();
-  expect(screen.getByText('Team 6')).toBeVisible();
   expect(screen.queryByText('Team 4')).not.toBeInTheDocument();
 
   // Another event keeps the filter.
@@ -149,6 +153,7 @@ const event: EventRow = {
   has_ended: false,
   request_count: 6,
   actions: ['edit', 'view_coverage_schedule', 'close_bookings'],
+  unavailable_days: [],
   created_at: '2026-10-01T10:00:00.000Z',
   updated_at: '2026-10-01T10:00:00.000Z',
 };
@@ -171,13 +176,8 @@ async function editEvent(row: EventRow) {
   return calls;
 }
 
-it('hides Coverage days while the API has none', async () => {
-  await editEvent(event);
-  expect(screen.queryByText('Coverage days')).not.toBeInTheDocument();
-});
-
 it('turns a day of the event off (19c)', async () => {
-  const calls = await editEvent({ ...event, unavailable_days: [] });
+  const calls = await editEvent(event);
   await userEvent.click(
     screen.getByRole('switch', { name: 'Cover Sun, Oct 25' }),
   );
@@ -188,6 +188,24 @@ it('turns a day of the event off (19c)', async () => {
   await waitFor(() =>
     expect(calls.find(({ name }) => name.startsWith('PATCH'))?.body).toEqual({
       unavailable_days: ['2026-10-25'],
+    }),
+  );
+});
+
+it('leaves out a day off that is no longer in the event', async () => {
+  const calls = await editEvent({ ...event, unavailable_days: ['2026-10-26'] });
+  await userEvent.click(
+    screen.getByRole('switch', { name: 'Cover Sat, Oct 24' }),
+  );
+  fireEvent.change(screen.getByLabelText('End date *'), {
+    target: { value: '2026-10-25' },
+  });
+  expect(screen.getAllByRole('switch')).toHaveLength(2);
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() =>
+    expect(calls.find(({ name }) => name.startsWith('PATCH'))?.body).toEqual({
+      ends_on: '2026-10-25',
+      unavailable_days: ['2026-10-24'],
     }),
   );
 });

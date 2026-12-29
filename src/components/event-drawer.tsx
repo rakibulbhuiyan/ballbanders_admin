@@ -32,8 +32,8 @@ const toFields = (event?: EventRow) => ({
   ends_on: event?.ends_on ?? '',
   location: event?.location ?? '',
   booking_status: event?.booking_status ?? 'coming_soon',
-  // Only once the API has the coverage days: without them the section is not shown.
-  ...(event?.unavailable_days && { unavailable_days: event.unavailable_days }),
+  // Add event has no coverage days (Figma 19b): every day of a new event is covered.
+  ...(event && { unavailable_days: event.unavailable_days }),
 });
 type Fields = ReturnType<typeof toFields>;
 const shownErrors = [...Object.keys(toFields()), 'image_id'];
@@ -61,6 +61,8 @@ export function EventDrawer({
     onSuccess: setImage,
   });
 
+  const days = daysBetween(fields.starts_on, fields.ends_on);
+
   const save = useMutation({
     mutationFn: () => {
       if (!event)
@@ -78,6 +80,12 @@ export function EventDrawer({
       );
       return updateEvent(event.id, {
         ...Object.fromEntries(changed),
+        // With new dates, not the days that are no longer in the event.
+        ...(fields.unavailable_days !== before.unavailable_days && {
+          unavailable_days: fields.unavailable_days?.filter(
+            (day) => day >= fields.starts_on && day <= fields.ends_on,
+          ),
+        }),
         ...(image && image.id !== event.image?.id && { image_id: image.id }),
       });
     },
@@ -89,8 +97,6 @@ export function EventDrawer({
       onClose();
     },
   });
-
-  const days = daysBetween(fields.starts_on, fields.ends_on);
 
   const errors = fieldErrors(save.error);
   const uploadError =

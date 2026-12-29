@@ -29,33 +29,25 @@ import { usePhone } from '@/lib/use-phone';
 /** How many matches of a day show before "Show 2 more matches". */
 const DAY_ROWS = 3;
 
-/** The statuses under "Confirmed Only". */
-const CONFIRMED: ScheduleMatch['status'][] = [
-  'confirmed',
-  'paid_in_full',
-  'delivered',
-];
-
-/**
- * Figma 18 to 18f. The event is in the address, so Back, reload and links keep it. So is a phone's
- * "Confirmed Only", the only screen size that has this filter.
- */
+/** Figma 18 to 18f. The event and "Confirmed only" are in the address, so Back, reload and links keep them. */
 export function SchedulePage() {
   const phone = usePhone();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const eventId = params.get('event') ?? '';
-  const confirmedOnly = phone && params.get('show') === 'confirmed';
+  const confirmedOnly = params.get('show') === 'confirmed';
   const show = (id: string, confirmed: boolean) =>
     setParams({
       ...(id && { event: id }),
       ...(confirmed && { show: 'confirmed' }),
     });
-  const overview = useQuery(bookingQueries.scheduleOverview(eventId));
+  const overview = useQuery(
+    bookingQueries.scheduleOverview(eventId, confirmedOnly),
+  );
   const { data } = overview;
 
   const csv = useMutation({
-    mutationFn: () => exportSchedule(eventId),
+    mutationFn: () => exportSchedule(eventId, confirmedOnly),
     onSuccess: (name) =>
       toast(
         `${name} downloaded · ${count(data?.match_count ?? 0, 'match', 'matches')}`,
@@ -94,9 +86,18 @@ export function SchedulePage() {
               {data?.title ?? (eventId ? 'Event' : 'Next 7 days')}
             </h2>
             <p className="mt-0.5 min-h-[18px] text-[13px] leading-[1.4] text-body max-md:max-w-[210px] max-md:leading-[18px]">
-              {data && facts(data)}
+              {/* Until the new count is here, it is the one of the other filter. */}
+              {data &&
+                facts(data, confirmedOnly && !overview.isPlaceholderData)}
             </p>
           </div>
+          {/* A phone has it under the tabs (Figma 18 – Mobile). */}
+          {!phone && data && (confirmedOnly || data.match_count > 0) && (
+            <StatusFilter
+              confirmedOnly={confirmedOnly}
+              onChange={(confirmed) => show(eventId, confirmed)}
+            />
+          )}
           {/* A phone has it on the empty screen too (Figma 18d – Mobile). */}
           {data && (phone || data.match_count > 0) && (
             <button
@@ -136,6 +137,7 @@ export function SchedulePage() {
             <div className="px-3 pt-4 pb-4">
               <Empty
                 isEvent={eventId !== ''}
+                confirmedOnly={confirmedOnly}
                 hasEvents={data.tabs.length > 0}
               />
             </div>
@@ -147,7 +149,7 @@ export function SchedulePage() {
   );
 }
 
-/** Figma 18 – Mobile: "All Matches" or "Confirmed Only". */
+/** Figma 18c: "All matches" or "Confirmed only". On a phone: "All Matches" or "Confirmed Only". */
 function StatusFilter({
   confirmedOnly,
   onChange,
@@ -155,8 +157,12 @@ function StatusFilter({
   confirmedOnly: boolean;
   onChange: (confirmedOnly: boolean) => void;
 }) {
+  const phone = usePhone();
+  const labels = phone
+    ? ['All Matches', 'Confirmed Only']
+    : ['All matches', 'Confirmed only'];
   return (
-    <fieldset aria-label="Filter matches" className="p-3">
+    <fieldset aria-label="Filter matches" className="max-md:p-3">
       <div className="flex w-fit gap-1 rounded-full bg-canvas p-1">
         {[false, true].map((confirmed) => (
           <button
@@ -169,7 +175,7 @@ function StatusFilter({
               confirmed === confirmedOnly ? 'bg-ink text-white' : 'text-body',
             )}
           >
-            {confirmed ? 'Confirmed Only' : 'All Matches'}
+            {labels[Number(confirmed)]}
           </button>
         ))}
       </div>
@@ -177,13 +183,23 @@ function StatusFilter({
   );
 }
 
+/** "16 matches", "5 confirmed matches" or "no matches yet" */
+function countLabel(matchCount: number, confirmedOnly: boolean) {
+  const kind = confirmedOnly ? 'confirmed ' : '';
+  return matchCount > 0
+    ? count(matchCount, `${kind}match`, `${kind}matches`)
+    : `no ${kind}matches yet`;
+}
+
 /** "Sat, Oct 24 – Fri, Oct 30 · 16 matches · all events" or "Oct 30–Nov 1 · Richmond, VA" */
-function facts({ event, range_label, match_count }: ScheduleOverview) {
+function facts(
+  { event, range_label, match_count }: ScheduleOverview,
+  confirmedOnly: boolean,
+) {
   if (event)
     // Without the year, unless the event runs into the next one.
     return `${event.dates_label.replace(/^([^,]*), \d{4}$/, '$1')} · ${event.location}`;
-  const matches =
-    match_count > 0 ? count(match_count, 'match', 'matches') : 'no matches yet';
+  const matches = countLabel(match_count, confirmedOnly);
   return `${range_label} · ${matches} · all events`;
 }
 
@@ -214,7 +230,9 @@ function Days({
 }) {
   const phone = usePhone();
   const toast = useToast();
-  const query = useInfiniteQuery(bookingQueries.scheduleMatches(eventId));
+  const query = useInfiniteQuery(
+    bookingQueries.scheduleMatches(eventId, confirmedOnly),
+  );
   const [openDays, setOpenDays] = useState<string[]>([]);
 
   const visible = (matches: ScheduleMatch[], open = openDays) => {
@@ -224,12 +242,7 @@ function Days({
       return seen[date] <= DAY_ROWS || open.includes(date);
     });
   };
-  // The API has no such filter, so it is over the matches loaded so far.
-  const pick = (rows: ScheduleMatch[]) =>
-    confirmedOnly
-      ? rows.filter(({ status }) => CONFIRMED.includes(status))
-      : rows;
-  const matches = pick(allRows(query.data));
+  const matches = allRows(query.data);
   const shown = visible(matches);
   const dates = [...new Set(matches.map(({ date }) => date))];
   const isBusy = query.isFetchingNextPage || query.isPlaceholderData;
@@ -258,7 +271,7 @@ function Days({
 
   const loadMore = () =>
     // The next page can be all hidden rows of the last day.
-    void loadUntil((rows) => visible(pick(rows)).length > shown.length);
+    void loadUntil((rows) => visible(rows).length > shown.length);
 
   if (phone)
     return (
@@ -271,9 +284,7 @@ function Days({
       >
         {dates.map((date) => {
           const rows = shown.filter((match) => match.date === date);
-          const loaded = matches.filter((match) => match.date === date).length;
-          // Of a filtered day only the loaded matches are known.
-          const total = confirmedOnly ? loaded : rows[0]!.day_match_count;
+          const total = rows[0]!.day_match_count;
           const hidden = total - rows.length;
           return (
             <PhoneDay key={date} label={rows[0]!.day_label} rows={rows}>
@@ -283,9 +294,7 @@ function Days({
                   isOpen={hidden <= 0}
                   onClick={() =>
                     hidden > 0
-                      ? confirmedOnly
-                        ? setOpenDays([...openDays, date])
-                        : openDay(date, total)
+                      ? openDay(date, total)
                       : setOpenDays(openDays.filter((open) => open !== date))
                   }
                 >
@@ -302,7 +311,11 @@ function Days({
 
   if (matches.length === 0)
     return query.isSuccess ? (
-      <Empty isEvent={eventId !== ''} hasEvents={hasEvents} />
+      <Empty
+        isEvent={eventId !== ''}
+        confirmedOnly={confirmedOnly}
+        hasEvents={hasEvents}
+      />
     ) : (
       <QueryMessage query={query} empty="" />
     );
@@ -348,7 +361,7 @@ function Days({
       {query.hasNextPage && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[13px] leading-[1.4] text-muted">
-            {`Showing ${shown.length} of ${query.data?.pages[0]?.count} ${eventId ? '' : 'upcoming '}matches`}
+            {`Showing ${shown.length} of ${query.data?.pages[0]?.count} ${confirmedOnly ? 'confirmed ' : eventId ? '' : 'upcoming '}matches`}
           </p>
           <button
             type="button"
@@ -407,29 +420,25 @@ function PhoneDays({
       )}
     >
       {children}
-      {(query.hasNextPage || shownCount === 0) && (
+      {query.hasNextPage && (
         <div
           className={cn(
             phoneCard,
             'flex flex-col items-center gap-1 px-3 py-4',
           )}
         >
-          {query.hasNextPage && (
-            <button
-              type="button"
-              disabled={isBusy}
-              aria-busy={query.isFetchingNextPage || undefined}
-              onClick={onLoadMore}
-              className={compactButtonClass.outline}
-            >
-              Load more matches
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={isBusy}
+            aria-busy={query.isFetchingNextPage || undefined}
+            onClick={onLoadMore}
+            className={compactButtonClass.outline}
+          >
+            Load more matches
+          </button>
           <p className="text-[13px] leading-[18px] text-muted">
             {confirmedOnly
-              ? shownCount > 0
-                ? `Showing ${count(shownCount, 'confirmed match', 'confirmed matches')}`
-                : 'No confirmed matches here yet.'
+              ? `Showing ${count(shownCount, 'confirmed match', 'confirmed matches')}`
               : `Showing ${shownCount} of ${query.data?.pages[0]?.count} upcoming matches`}
           </p>
         </div>
@@ -762,9 +771,11 @@ function Sub({
 /** Figma 18d. */
 function Empty({
   isEvent,
+  confirmedOnly,
   hasEvents,
 }: {
   isEvent: boolean;
+  confirmedOnly: boolean;
   hasEvents: boolean;
 }) {
   return (
@@ -773,12 +784,12 @@ function Empty({
         <img src={calendarIcon} alt="" width={20} height={20} />
       </span>
       <p className="mt-2.5 text-sm leading-[1.45] font-semibold max-md:mt-2 max-md:leading-5">
-        {isEvent
-          ? 'No matches at this event yet'
-          : 'No matches in the next 7 days'}
+        {`No ${confirmedOnly ? 'confirmed ' : ''}matches ${isEvent ? 'at this event yet' : 'in the next 7 days'}`}
       </p>
       <p className="mt-1.5 text-[13px] leading-4 text-muted max-md:mt-2 max-md:leading-[18px]">
-        New requests show up here as soon as customers book coverage.
+        {confirmedOnly
+          ? 'Bookings show up here as soon as their deposit is paid.'
+          : 'New requests show up here as soon as customers book coverage.'}
         {!isEvent && hasEvents && (
           <>
             {/* One paragraph on a phone, hence the space. */}{' '}

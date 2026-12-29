@@ -4,13 +4,7 @@ import { ApiError, unwrap } from './errors';
 import type { paths } from './schema';
 
 export type EventRow =
-  paths['/admin/events']['get']['responses'][200]['content']['application/json']['results'][number] & {
-    /**
-     * The days an admin does not cover (Figma 19c · Coverage days): "2026-10-25". Not in the API
-     * yet, so the name is a proposal and the section stays hidden until events have it.
-     */
-    unavailable_days?: string[];
-  };
+  paths['/admin/events']['get']['responses'][200]['content']['application/json']['results'][number];
 export type EventAction = EventRow['actions'][number];
 export type EventImage = NonNullable<EventRow['image']>;
 export type EventBody =

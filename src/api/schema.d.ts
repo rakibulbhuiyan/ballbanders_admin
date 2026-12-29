@@ -381,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/booking-requests/{id}/mark-delivered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark as delivered
+         * @description Confirmed and paid in full → delivered: the final files were sent. The customer is not emailed; the note is kept in the activity log. The message is the toast: "R-1036 marked as delivered". 409 balance_not_paid while a balance is left.
+         */
+        post: operations["BookingRequestsController_markDelivered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/booking-requests/{id}/deposit-link/resend": {
         parameters: {
             query?: never;
@@ -750,7 +770,7 @@ export interface paths {
         };
         /**
          * Export CSV
-         * @description Every match of the current tab (no paging), as a CSV download.
+         * @description Every match of the current tab and filter (no paging), as a CSV download.
          */
         get: operations["ScheduleController_exportCsv"];
         put?: never;
@@ -2178,7 +2198,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         }[];
                     };
                 };
@@ -2409,7 +2429,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -2833,7 +2853,7 @@ export interface operations {
                             request_number: string;
                         }[];
                         /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                        actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                        actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         customer_phone: string | null;
                         /** @enum {string|null} */
                         customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -3272,7 +3292,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -3698,7 +3718,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -4205,7 +4225,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -4619,7 +4639,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -4904,6 +4924,419 @@ export interface operations {
             };
         };
     };
+    BookingRequestsController_markDelivered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request id (not R-1053). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Delivery note, for Ballbandars only: "Sent by Google Drive link". */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Show as the toast. */
+                        message: string;
+                        /** @description null when the action sends no email; false when the email failed. */
+                        email_sent: boolean | null;
+                        booking_request: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @description R-1053 */
+                            request_number: string;
+                            /** @enum {string} */
+                            status: "pending_review" | "approved" | "confirmed" | "delivered" | "unavailable" | "expired" | "cancelled";
+                            /** Format: date-time */
+                            created_at: string;
+                            customer_name: string;
+                            /** Format: email */
+                            customer_email: string;
+                            /** Format: uuid */
+                            event_id: string;
+                            event_name: string;
+                            services: ("team_coverage" | "player_highlights" | "raw_footage" | "instagram_carousel" | "instagram_publication")[];
+                            /** @description Team Coverage + Ballbandars Instagram Publication */
+                            service_label: string;
+                            /** @enum {string} */
+                            coverage: "whole_team" | "players";
+                            /** @description null for whole_team. */
+                            player_count: number | null;
+                            match_count: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            total_cents: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            deposit_cents: number;
+                            /** @description US cents: 80000 is $800.00. */
+                            balance_cents: number;
+                            /** Format: date-time */
+                            deposit_paid_at: string | null;
+                            /** Format: date-time */
+                            balance_paid_at: string | null;
+                            /**
+                             * @description Where a confirmed booking is before its balance. review_done: "Review done". revisions_done: "Revisions done". null: not reviewed yet.
+                             * @enum {string|null}
+                             */
+                            review_stage: "review_done" | "revisions_done" | null;
+                            /** @description Review done · Revisions done · null */
+                            review_stage_label: string | null;
+                            /** @description The live link: not paid and not replaced. */
+                            deposit_link: {
+                                /**
+                                 * Format: uri
+                                 * @description What "Copy deposit link" copies.
+                                 */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                expires_at: string;
+                                is_expired: boolean;
+                                /**
+                                 * Format: date-time
+                                 * @description When it was last emailed; null if the email failed.
+                                 */
+                                sent_at: string | null;
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                method_label: string;
+                            } | null;
+                            /** @description The live link: not paid and not replaced. */
+                            balance_link: {
+                                /**
+                                 * Format: uri
+                                 * @description What "Copy deposit link" copies.
+                                 */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                expires_at: string;
+                                is_expired: boolean;
+                                /**
+                                 * Format: date-time
+                                 * @description When it was last emailed; null if the email failed.
+                                 */
+                                sent_at: string | null;
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** @description "Sent as: Stripe payment link · Oct 22": this, then sent_at. */
+                                method_label: string;
+                            } | null;
+                            flags: {
+                                /**
+                                 * @description conflict: this request is pending and a match clashes with an approved, confirmed or delivered request, by PRD section 8 (busy 90 min + 30 min travel) ("Conflict with R-1045", red). same_match: another request covers the same match ("Same match as R-1047", blue).
+                                 * @enum {string}
+                                 */
+                                kind: "conflict" | "same_match";
+                                /** Format: uuid */
+                                request_id: string;
+                                request_number: string;
+                            }[];
+                            /** @description The ⋯ menu for this row, in order. Show exactly these. */
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
+                            customer_phone: string | null;
+                            /** @enum {string|null} */
+                            customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
+                            /** @description "Parent / Guardian" */
+                            customer_relationship_label: string | null;
+                            event_time_zone: string;
+                            notes: string | null;
+                            /** Format: date-time */
+                            approved_at: string | null;
+                            /** Format: date-time */
+                            delivered_at: string | null;
+                            /** Format: date-time */
+                            unavailable_at: string | null;
+                            /** Format: date-time */
+                            expired_at: string | null;
+                            /** @description Paid so far: 0, the deposit, or the full total. The cancel pop-up offers "Refund full deposit · $150" or "Refund full amount · $900" when above 0, and no Refund choice at 0. */
+                            refundable_cents: number;
+                            /** @description Set when status is unavailable and a reason was given. */
+                            unavailability: {
+                                /** @enum {string} */
+                                reason: "videographer_unavailable" | "schedule_clash" | "outside_coverage" | "other";
+                                /** @description "Clashes with another booking" */
+                                reason_label: string;
+                                /** @description The note the customer got. */
+                                note: string | null;
+                            } | null;
+                            /** @description Set only when status is cancelled. */
+                            cancellation: {
+                                /** Format: date-time */
+                                cancelled_at: string;
+                                cancelled_by_name: string | null;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                /** @description Customer request */
+                                reason_label: string;
+                                note: string | null;
+                                /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                refunded_cents: number | null;
+                                /** @description The red banner: "Cancelled · $150 deposit refunded", "Cancelled · $900 refunded", "Cancelled · no refund" or "Cancelled · no payment taken". */
+                                title: string;
+                            } | null;
+                            matches: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description The Match column: 1, 2, 3. */
+                                match_number: number;
+                                team_name: string;
+                                age_group: string | null;
+                                opponent: string | null;
+                                field: string;
+                                /** Format: date-time */
+                                starts_at: string;
+                                /**
+                                 * Format: date
+                                 * @description In the event's time zone. Fills the Edit drawer.
+                                 */
+                                date: string;
+                                /** @description "09:00", in the event's time zone. Fills the Edit drawer. */
+                                kickoff: string;
+                                /** @description "Sat, Oct 17" */
+                                day_label: string;
+                                /** @description "9:00 AM" */
+                                time_label: string;
+                                /**
+                                 * @description Player services.
+                                 * @enum {string|null}
+                                 */
+                                video_format: "9:16" | "4:5" | "16:9" | null;
+                                /**
+                                 * @description Team Coverage.
+                                 * @enum {string|null}
+                                 */
+                                content_format: "highlight_reel" | "carousel" | null;
+                                /** @description The Format column: "9:16" or "Highlight reel". */
+                                format_label: string | null;
+                                /** @enum {string|null} */
+                                add_on: "instagram_carousel" | "instagram_publication" | null;
+                                /** @description null for whole_team. */
+                                player_count: number | null;
+                                /** @description Who is filmed in this match, from `players`. */
+                                player_ids: string[];
+                                /** @description The Rate column: per player, or for the match with Team Coverage. */
+                                rate_cents: number;
+                                /** @description US cents: 80000 is $800.00. */
+                                add_on_cents: number;
+                                /** @description The customer's note for this match. */
+                                note: string | null;
+                                /** @description Set when this match was left out of the approval. It is not in any amount or count. */
+                                unavailable: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    /** @description The requests it clashed with when it was left out: ["R-1046"]. Can be empty. */
+                                    conflicts_with: string[];
+                                } | null;
+                                /** @description Set when this match was cancelled on its own. It is not in any amount or count. */
+                                cancelled: {
+                                    /** Format: date-time */
+                                    cancelled_at: string;
+                                    cancelled_by_name: string | null;
+                                    /** @enum {string} */
+                                    reason: "customer_request" | "match_changed" | "weather" | "other";
+                                    /** @description Weather */
+                                    reason_label: string;
+                                    note: string | null;
+                                    /** @description What the customer had paid for this match: 0, its deposit share, or its price. */
+                                    paid_cents: number;
+                                    /** @description null: nothing had been paid. 0: "No refund". Otherwise the amount refunded in Stripe. */
+                                    refunded_cents: number | null;
+                                    /** @description "Match 2 cancelled · Weather · $50 refunded" */
+                                    title: string;
+                                } | null;
+                                /** @description Show "Cancel match": the request is pending review, approved or confirmed, this match is still booked, and another one is too. The last match is cancelled with Cancel booking. */
+                                can_cancel: boolean;
+                                /** @description What the customer has paid for this match: 0, its deposit share, or its price once the balance is paid. "Refund this match's deposit · $50" when above 0. */
+                                refundable_cents: number;
+                            }[];
+                            /** @description The Players table. Empty for whole_team. */
+                            players: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                club_team: string;
+                                league: string;
+                                age_group: string;
+                                jersey: string;
+                                position: string;
+                            }[];
+                            /** @description The Pricing card. Total, deposit and balance are the *_cents fields above. */
+                            pricing: {
+                                lines: {
+                                    match_number: number;
+                                    /** @enum {string} */
+                                    kind: "match" | "add_on";
+                                    /** @description "Match 1 · 2 players · 2 × $200" */
+                                    label: string;
+                                    /** @description US cents: 80000 is $800.00. */
+                                    amount_cents: number;
+                                    /** @description A line of a cancelled match: strike it through. Its amount is not in the total. */
+                                    cancelled: boolean;
+                                }[];
+                                /** @description "Deposit paid (3 × $50)": the text in the brackets. */
+                                deposit_breakdown: string;
+                                /** @description The deposit the customer paid, cancelled matches included; null before it is paid. */
+                                deposit_paid_cents: number | null;
+                                /** @description The balance the customer paid, cancelled matches included; null before it is paid. */
+                                balance_paid_cents: number | null;
+                                /** @description Every refund recorded so far, added up. 0 for none. */
+                                refunded_cents: number;
+                            };
+                            /** @description Every refund recorded, for the booking or one match, oldest first. */
+                            refunds: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** @description What had been paid for what was cancelled. */
+                                refundable_cents: number;
+                                /**
+                                 * @description full, or partial: a custom amount.
+                                 * @enum {string}
+                                 */
+                                kind: "full" | "partial";
+                                /**
+                                 * Format: uuid
+                                 * @description null: the whole booking was cancelled.
+                                 */
+                                match_id: string | null;
+                                match_number: number | null;
+                                /** @description "Refunded · Match 2", or "Refunded" for the whole booking. */
+                                label: string;
+                                /** @enum {string} */
+                                reason: "customer_request" | "match_changed" | "weather" | "other";
+                                reason_label: string;
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
+                            /** @description Oldest first. */
+                            internal_notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                created_by_name: string;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                            /** @description Every link sent, newest first. */
+                            payment_links: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "deposit" | "balance";
+                                /** @enum {string} */
+                                method: "payment_link" | "invoice";
+                                /** Format: uri */
+                                url: string;
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** Format: date-time */
+                                expires_at: string;
+                                /** Format: date-time */
+                                sent_at: string | null;
+                                /** Format: date-time */
+                                paid_at: string | null;
+                                /** Format: date-time */
+                                revoked_at: string | null;
+                            }[];
+                            /** @description Every payment received, newest first. */
+                            payments: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "deposit" | "balance";
+                                /** @description US cents: 80000 is $800.00. */
+                                amount_cents: number;
+                                /** Format: date-time */
+                                paid_at: string;
+                                /**
+                                 * @description stripe: confirmed by Stripe itself. stripe_check: an admin found it with Check in Stripe. outside_stripe: recorded by hand.
+                                 * @enum {string}
+                                 */
+                                source: "stripe" | "stripe_check" | "outside_stripe";
+                                /** @description "Paid in Stripe" · "Paid outside Stripe · Bank transfer" */
+                                label: string;
+                                /** @description The payment ID, invoice ID, or the admin's reference. */
+                                reference: string | null;
+                                /** @description true: the money came in too late (booking cancelled, expired or already paid) and confirmed nothing. Refund it in Stripe. */
+                                needs_refund: boolean;
+                                /** @description The admin who confirmed it; null for Stripe. */
+                                recorded_by_name: string | null;
+                                /** Format: date-time */
+                                recorded_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Not allowed in the current status
+             *
+             *     Not confirmed (invalid_booking_status), or a balance is left
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+        };
+    };
     BookingRequestsController_resendDepositLink: {
         parameters: {
             query?: never;
@@ -5021,7 +5454,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -5556,7 +5989,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -5997,7 +6430,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -6409,7 +6842,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -6852,7 +7285,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -7299,7 +7732,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -7749,7 +8182,7 @@ export interface operations {
                                 request_number: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
                             /** @enum {string|null} */
                             customer_relationship: "parent_guardian" | "player" | "coach" | "team_manager" | null;
@@ -8186,7 +8619,7 @@ export interface operations {
                             review_stage: "review_done" | "revisions_done" | null;
                             /** @description Review done · Revisions done · null */
                             review_stage_label: string | null;
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         }[];
                     };
                 };
@@ -8405,7 +8838,7 @@ export interface operations {
                                 } | null;
                             };
                             /** @description The ⋯ menu for this row, in order. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         }[];
                     };
                 };
@@ -8636,6 +9069,8 @@ export interface operations {
     ScheduleController_overview: {
         parameters: {
             query?: {
+                /** @description The "All matches / Confirmed only" switch. true: only matches of Confirmed, Paid in full and Delivered requests. Counts follow it; the event tabs do not. */
+                confirmed_only?: "true" | "false";
                 /** @description An event tab: that event's full schedule. Leave out for Upcoming (the next 7 days). */
                 event_id?: string;
             };
@@ -8667,7 +9102,7 @@ export interface operations {
                         to: string | null;
                         /** @description Upcoming only: "Sat, Oct 24 – Fri, Oct 30". */
                         range_label: string | null;
-                        /** @description "16 matches". 0 shows the empty state (18d). */
+                        /** @description "16 matches", or how many are confirmed with confirmed_only. 0 shows the empty state (18d). */
                         match_count: number;
                         /** @description Event view only. The header line is "dates_label · location". */
                         event: {
@@ -8726,6 +9161,8 @@ export interface operations {
             query?: {
                 page_size?: number;
                 page?: number;
+                /** @description The "All matches / Confirmed only" switch. true: only matches of Confirmed, Paid in full and Delivered requests. Counts follow it; the event tabs do not. */
+                confirmed_only?: "true" | "false";
                 /** @description An event tab: that event's full schedule. Leave out for Upcoming (the next 7 days). */
                 event_id?: string;
             };
@@ -8858,7 +9295,7 @@ export interface operations {
                                 field: string;
                             }[];
                             /** @description The ⋯ menu: the request's actions, the same as on the Booking requests list. They call the booking request endpoints. */
-                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_unavailable" | "edit" | "cancel")[];
+                            actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         }[];
                     };
                 };
@@ -8896,6 +9333,8 @@ export interface operations {
     ScheduleController_exportCsv: {
         parameters: {
             query?: {
+                /** @description The "All matches / Confirmed only" switch. true: only matches of Confirmed, Paid in full and Delivered requests. Counts follow it; the event tabs do not. */
+                confirmed_only?: "true" | "false";
                 /** @description An event tab: that event's full schedule. Leave out for Upcoming (the next 7 days). */
                 event_id?: string;
             };
@@ -9975,6 +10414,8 @@ export interface operations {
                             starts_on: string;
                             /** Format: date */
                             ends_on: string;
+                            /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                            unavailable_days: string[];
                             /** @description The Dates column: "Oct 24–26, 2026". */
                             dates_label: string;
                             /** @description City, State */
@@ -10059,6 +10500,8 @@ export interface operations {
                     booking_status?: "accepting" | "coming_soon" | "closed";
                     /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
+                    /** @description Coverage days (19c): the days switched off. Each is in the event's dates. Customers can't book matches on them; requests already made stay. */
+                    unavailable_days?: string[];
                 };
             };
         };
@@ -10082,6 +10525,8 @@ export interface operations {
                         starts_on: string;
                         /** Format: date */
                         ends_on: string;
+                        /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                        unavailable_days: string[];
                         /** @description The Dates column: "Oct 24–26, 2026". */
                         dates_label: string;
                         /** @description City, State */
@@ -10185,6 +10630,8 @@ export interface operations {
                         starts_on: string;
                         /** Format: date */
                         ends_on: string;
+                        /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                        unavailable_days: string[];
                         /** @description The Dates column: "Oct 24–26, 2026". */
                         dates_label: string;
                         /** @description City, State */
@@ -10282,6 +10729,8 @@ export interface operations {
                     booking_status?: "accepting" | "coming_soon" | "closed";
                     /** @description IANA time zone. Leave it out to use the one of the city and state in location. */
                     time_zone?: string;
+                    /** @description Coverage days (19c): the days switched off. Each is in the event's dates. Customers can't book matches on them; requests already made stay. */
+                    unavailable_days?: string[];
                 };
             };
         };
@@ -10305,6 +10754,8 @@ export interface operations {
                         starts_on: string;
                         /** Format: date */
                         ends_on: string;
+                        /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                        unavailable_days: string[];
                         /** @description The Dates column: "Oct 24–26, 2026". */
                         dates_label: string;
                         /** @description City, State */
@@ -10425,6 +10876,8 @@ export interface operations {
                             starts_on: string;
                             /** Format: date */
                             ends_on: string;
+                            /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                            unavailable_days: string[];
                             /** @description The Dates column: "Oct 24–26, 2026". */
                             dates_label: string;
                             /** @description City, State */
@@ -10546,6 +10999,8 @@ export interface operations {
                             starts_on: string;
                             /** Format: date */
                             ends_on: string;
+                            /** @description Coverage days (19c): the days switched off, in order. Empty: every day is covered. */
+                            unavailable_days: string[];
                             /** @description The Dates column: "Oct 24–26, 2026". */
                             dates_label: string;
                             /** @description City, State */
@@ -11212,6 +11667,8 @@ export interface operations {
                             starts_on: string;
                             /** Format: date */
                             ends_on: string;
+                            /** @description Days of the event we don't cover. Don't offer them as a match date: they are refused. */
+                            unavailable_days: string[];
                             /** @description "Oct 24–26, 2026" */
                             dates_label: string;
                             /** @description "Boyds, MD" */
@@ -11227,7 +11684,7 @@ export interface operations {
                             booking_status: "accepting" | "coming_soon" | "closed";
                             /** @description Accepting · Coming soon · Closed */
                             booking_status_label: string;
-                            /** @description Accepting and not ended: the only events POST /v1/bookings takes. */
+                            /** @description Accepting, not ended and with a day we cover: the only events POST /v1/bookings takes. */
                             can_book: boolean;
                         }[];
                     };
@@ -11282,6 +11739,8 @@ export interface operations {
                         starts_on: string;
                         /** Format: date */
                         ends_on: string;
+                        /** @description Days of the event we don't cover. Don't offer them as a match date: they are refused. */
+                        unavailable_days: string[];
                         /** @description "Oct 24–26, 2026" */
                         dates_label: string;
                         /** @description "Boyds, MD" */
@@ -11297,7 +11756,7 @@ export interface operations {
                         booking_status: "accepting" | "coming_soon" | "closed";
                         /** @description Accepting · Coming soon · Closed */
                         booking_status_label: string;
-                        /** @description Accepting and not ended: the only events POST /v1/bookings takes. */
+                        /** @description Accepting, not ended and with a day we cover: the only events POST /v1/bookings takes. */
                         can_book: boolean;
                     };
                 };
