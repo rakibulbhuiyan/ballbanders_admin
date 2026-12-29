@@ -2,8 +2,8 @@ import { Switch } from '@/components/switch';
 import { cn } from '@/lib/cn';
 import { dateFieldLabel } from '@/lib/format';
 
-/** Longer than any event: a wrong year must not draw thousands of rows. */
-const MAX_DAYS = 31;
+/** The most the API takes: a wrong year must not draw thousands of rows. */
+const MAX_DAYS = 366;
 
 /** The dates from the first to the last day: "2026-10-24", "2026-10-25", … */
 export function daysBetween(startsOn: string, endsOn: string) {

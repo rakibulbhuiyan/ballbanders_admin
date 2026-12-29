@@ -192,6 +192,18 @@ it('turns a day of the event off (19c)', async () => {
   );
 });
 
+it('has a switch for every day of an event longer than a month', async () => {
+  await editEvent({
+    ...event,
+    starts_on: '2026-12-25',
+    ends_on: '2027-02-28',
+  });
+  expect(screen.getAllByRole('switch')).toHaveLength(66);
+  expect(
+    screen.getByRole('switch', { name: 'Cover Sun, Feb 28' }),
+  ).toBeChecked();
+});
+
 it('leaves out a day off that is no longer in the event', async () => {
   const calls = await editEvent({ ...event, unavailable_days: ['2026-10-26'] });
   await userEvent.click(
