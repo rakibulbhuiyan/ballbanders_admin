@@ -159,7 +159,12 @@ export function BookingRequestsPage() {
             counts={counts.data}
             onChange={(next) => setParams(toParams(search, next, 1))}
           />
-          <BookingTable query={list} />
+          {/* On a phone the table has no card border, so the last row gets its line here. */}
+          <div
+            className={cn(total > 0 && 'max-md:border-b max-md:border-line')}
+          >
+            <BookingTable query={list} />
+          </div>
           {total > 0 && !(phoneResults && lastPage === 1) && (
             <Pagination
               page={Math.min(page, lastPage)}
