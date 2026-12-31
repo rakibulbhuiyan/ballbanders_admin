@@ -81,7 +81,7 @@ export function Drawer({
       </div>
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-y-auto pt-6 pb-[var(--drawer-end,32px)] md:slim-scrollbar md:[scrollbar-gutter:stable] md:pr-2.5 md:pl-6',
+          'min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-6 pb-[var(--drawer-end,32px)] md:slim-scrollbar md:[scrollbar-gutter:stable] md:pr-2.5 md:pl-6',
           phoneSheet ? 'max-md:px-6' : 'max-md:px-4',
         )}
       >

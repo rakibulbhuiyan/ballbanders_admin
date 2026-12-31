@@ -11,6 +11,10 @@ export const inputClass =
 export const radioClass =
   'size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border border-ink/25 bg-clip-content p-1 outline-none checked:border-[1.5px] checked:border-ink checked:bg-ink forced-colors:appearance-auto';
 
+/** The 16px checkbox: filled when it is checked, without a tick (Figma 22e1). */
+export const checkboxClass =
+  'size-4 shrink-0 cursor-pointer appearance-none rounded border border-ink/25 outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto';
+
 /** Goes on the input, so its label and its error are read with it. */
 export type ControlProps = {
   id: string;

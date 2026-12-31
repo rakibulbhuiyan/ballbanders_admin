@@ -31,7 +31,7 @@ import {
   useFocusPart,
 } from '@/components/booking-fields';
 import { Drawer } from '@/components/drawer';
-import { radioClass } from '@/components/form-field';
+import { checkboxClass, radioClass } from '@/components/form-field';
 import { Banner } from '@/components/request-banner';
 import { useToast } from '@/components/toast';
 import { cn } from '@/lib/cn';
@@ -616,7 +616,7 @@ export function NewBookingDrawer() {
           <div className={hasChoiceOfPlayers ? '-mt-1' : '-mt-4 max-md:-mt-2'}>
             <AddButton
               label="Add another match"
-              className="max-md:capitalize"
+              className="capitalize"
               onClick={() => add('matches')}
             />
           </div>
@@ -643,20 +643,20 @@ export function NewBookingDrawer() {
                     key={`${line.match_number}-${line.kind}`}
                     label={line.label}
                     cents={line.amount_cents}
-                    className="max-md:[&>dt]:text-body"
+                    className="[&>dt]:text-body"
                   />
                 ))}
                 {quote.data.show_total && (
                   <PriceRow
                     label="Total"
                     cents={quote.data.total_cents}
-                    className="font-semibold max-md:[&>dt]:font-medium"
+                    className="font-semibold [&>dt]:font-medium"
                   />
                 )}
                 <PriceRow
                   label={`Deposit ${isOutside ? 'paid' : 'due'} (${quote.data.deposit_breakdown})`}
                   cents={quote.data.deposit_cents}
-                  className="text-body max-md:text-ink max-md:[&>dd]:font-semibold max-md:[&>dt]:font-medium"
+                  className="font-semibold [&>dt]:font-medium"
                 />
               </dl>
             ) : (
@@ -893,7 +893,7 @@ function PlayersInMatch({
           return (
             <label
               key={id}
-              className="flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-line py-2 pr-3 pl-2.5 text-sm leading-[17px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink max-md:border-[#deded9] max-md:leading-5 max-md:has-checked:border-ink"
+              className="flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-line py-2 pr-3 pl-2.5 text-sm leading-[17px] has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink max-md:leading-5 max-md:not-has-checked:border-[#deded9]"
             >
               <input
                 type="checkbox"
@@ -906,7 +906,7 @@ function PlayersInMatch({
                       : without.filter((other) => other !== id),
                   )
                 }
-                className="size-4 shrink-0 cursor-pointer accent-ink outline-none"
+                className={checkboxClass}
               />
               <span className="truncate">{name || `Player ${index + 1}`}</span>
             </label>
@@ -975,7 +975,8 @@ function FormatFields({
   );
   // Only Player Highlights has an add-on.
   return addOn ? (
-    <Pair>
+    // Room for "Instagram Carousel" beside "9:16 · Vertical". The smallest phones stack them.
+    <Pair className="max-[430px]:grid-cols-[11fr_9fr] max-[430px]:gap-x-2 max-[374px]:grid-cols-1 max-[430px]:[&_button]:px-2.5">
       {addOnField('Add-ons', 'None')}
       {videoFormat}
     </Pair>

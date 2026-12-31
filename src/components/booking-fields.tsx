@@ -230,16 +230,25 @@ export function NoteField({
   );
 }
 
-/** Two fields side by side. `stacked`: on a phone, one under the other. */
+/**
+ * Two fields side by side. `stacked`: on a phone, one under the other. `className` can set other
+ * columns.
+ */
 export const Pair = ({
   stacked = false,
+  className,
   children,
 }: {
   stacked?: boolean;
+  className?: string;
   children: ReactNode;
 }) => (
   <div
-    className={cn('grid grid-cols-2 gap-3', stacked && 'max-md:grid-cols-1')}
+    className={cn(
+      'grid grid-cols-2 gap-3',
+      stacked && 'max-md:grid-cols-1',
+      className,
+    )}
   >
     {children}
   </div>
@@ -381,7 +390,7 @@ export function SavedCard({
   );
 }
 
-/** "+ Add another player". On a phone the circle is an outline (Figma 22e – Mobile). */
+/** "+ Add another player", with an outlined circle (Figma 22e1). */
 export function AddButton({
   label,
   onClick,
@@ -396,16 +405,15 @@ export function AddButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex w-fit cursor-pointer items-center gap-2.5 rounded-full text-sm leading-[17px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-md:leading-5 max-md:font-semibold',
+        'flex w-fit cursor-pointer items-center gap-2.5 rounded-full text-sm leading-[17px] font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-md:leading-5',
         className,
       )}
     >
       <span
         aria-hidden
-        className="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-xl leading-none font-normal max-md:border-[1.25px] max-md:border-ink max-md:bg-transparent"
+        className="grid size-7 shrink-0 place-items-center rounded-full border-[1.25px] border-ink"
       >
-        <span className="max-md:hidden">+</span>
-        <span className="relative size-3 before:absolute before:top-[5.25px] before:left-0 before:h-[1.5px] before:w-3 before:rounded-[1px] before:bg-ink after:absolute after:top-0 after:left-[5.25px] after:h-3 after:w-[1.5px] after:rounded-[1px] after:bg-ink md:hidden" />
+        <span className="relative size-3 before:absolute before:top-[5.25px] before:left-0 before:h-[1.5px] before:w-3 before:rounded-[1px] before:bg-ink after:absolute after:top-0 after:left-[5.25px] after:h-3 after:w-[1.5px] after:rounded-[1px] after:bg-ink" />
       </span>
       {label}
     </button>
