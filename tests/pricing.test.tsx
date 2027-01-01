@@ -121,7 +121,7 @@ it('shows the published prices and rules (21)', async () => {
     (screen.getByLabelText(label) as HTMLInputElement).value;
   expect(shown('Player Highlights price')).toBe('220');
   expect(shown('1 player rate')).toBe('220');
-  expect(shown('4 or more players rate')).toBe('175');
+  expect(shown('4–6 players rate')).toBe('175');
   expect(screen.getByText('3 × $190 = $570')).toBeVisible();
   expect(shown('Team Coverage price')).toBe('650');
   expect(shown('Team Coverage deposit')).toBe('150');

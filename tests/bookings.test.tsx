@@ -196,6 +196,33 @@ it('filters by tab and pages, and keeps both in the address (02)', async () => {
   );
 });
 
+it('marks a request whose group is over 6 players with other requests', async () => {
+  const group = {
+    match_number: 1,
+    team_name: 'Phoenix Rising',
+    player_count: 7,
+    request_numbers: ['R-1047'],
+    label: 'Match 1: 7 players from Phoenix Rising with R-1047. More than 6: review the booking.',
+  };
+  serve({
+    'GET /admin/booking-requests': () => ({
+      count: 2,
+      next: null,
+      previous: null,
+      results: [pending, { ...approved, large_groups: [group] }],
+    }),
+  });
+  renderApp('/booking-requests');
+
+  const row = await screen.findByRole('row', { name: /R-1049/ });
+  expect(within(row).getByText('Group over 6')).toBeVisible();
+  expect(
+    within(screen.getByRole('row', { name: /R-1053/ })).queryByText(
+      'Group over 6',
+    ),
+  ).toBeNull();
+});
+
 it('goes back to the last page when the page no longer exists', async () => {
   serve();
   const router = renderApp('/booking-requests?page=9');

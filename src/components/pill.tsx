@@ -95,3 +95,22 @@ export function FlagPill({
     </span>
   );
 }
+
+/**
+ * Red "Group over 6": with other requests, more than 6 players from one team in a match. The
+ * request page says which. `plain` as for FlagPill.
+ */
+export function LargeGroupPill({ plain = false }: { plain?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'w-fit border-danger text-[10px] leading-3 whitespace-nowrap text-danger',
+        plain
+          ? 'block max-w-full truncate'
+          : 'inline-flex rounded-full border px-[7px] py-1.5 font-medium tracking-[-0.05px]',
+      )}
+    >
+      Group over 6
+    </span>
+  );
+}

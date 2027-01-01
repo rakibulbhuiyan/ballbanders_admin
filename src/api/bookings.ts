@@ -35,6 +35,14 @@ export const balanceLinkSent = (booking: BookingDetail) => {
     ? { ...link, sent_at: link.sent_at }
     : null;
 };
+/**
+ * Matches where this and other requests add up to more than 6 players from one team. An API
+ * older than the field sends none, so read it through here.
+ */
+export const largeGroupsOf = (
+  booking: BookingRow | BookingDetail,
+): BookingRow['large_groups'] =>
+  (booking.large_groups as BookingRow['large_groups'] | undefined) ?? [];
 export type BookingStatus = BookingRow['status'];
 export type BookingAction = BookingRow['actions'][number];
 export type BookingCounts = Ok<'/admin/booking-requests/counts'>;

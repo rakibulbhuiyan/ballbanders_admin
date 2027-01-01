@@ -55,6 +55,7 @@ const request = {
   cancellation: null,
   refundable_cents: 0,
   flags: [{ kind: 'conflict', request_id: 'x', request_number: 'R-1046' }],
+  large_groups: [] as object[],
   actions: ['view', 'approve', 'mark_unavailable', 'edit', 'cancel'],
   matches: [
     match(1, { add_on: 'instagram_publication', add_on_cents: 15000 }),
@@ -161,6 +162,28 @@ beforeEach(() => {
   session.save({ access_token: 'a', refresh_token: 'r' });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it('says when this and other requests put more than 6 players of a team in a match', async () => {
+  const label =
+    'Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking.';
+  serve({
+    ...request,
+    large_groups: [
+      {
+        match_number: 1,
+        team_name: 'NC Courage',
+        player_count: 8,
+        request_numbers: ['R-1047', 'R-1052'],
+        label,
+      },
+    ],
+  });
+  open();
+
+  expect(await screen.findByText('Group over 6 players · review')).toBeVisible();
+  expect(screen.getByText(new RegExp(label.replace(/[.]/g, '\\.')))).toBeVisible();
+  expect(screen.getByText(/nothing became Team Coverage/)).toBeVisible();
+});
 
 it('shows a match of another event at the local time of that event', async () => {
   const arizona = {
@@ -681,7 +704,7 @@ it('explains a group rate that is not a conflict (08b)', async () => {
   ).toBeVisible();
   expect(
     screen.getByText(/Jordan Brooks \(R-1047\) and Lena Kim \(R-1052\) each/),
-  ).toHaveTextContent('each player pays the 4+ player rate ($175)');
+  ).toHaveTextContent('each player pays the 4–6 player rate ($175)');
   expect(screen.getByText('Same match · 2 others')).toBeVisible();
   expect(screen.getByText('$175 × 2')).toBeVisible();
   expect(screen.getByRole('row', { name: /Sofia Lopez/ })).toHaveTextContent(

@@ -404,7 +404,7 @@ function ServiceCards() {
         <RateRow
           path="group_rates.four_plus_players_cents"
           players={4}
-          name="4 or more players"
+          name="4–6 players"
         />
       </PriceTable>
 

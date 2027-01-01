@@ -690,7 +690,7 @@ export interface paths {
         };
         /**
          * Open a payment link
-         * @description What the emailed link opens. A browser goes straight to the Stripe page (303), or sees a short page when the link is paid, expired or turned off. Anything that asks for JSON gets the answer below instead, so the website can draw its own page.
+         * @description What the emailed link opens. A browser goes straight to the Stripe page (303), or sees a short page when the link is paid, expired or turned off. Stripe brings the customer back here (from=paid, or from=back when they leave without paying), and this sends them on to the request's status page on the website with paid=1 or cancelled=1. Anything that asks for JSON gets the answer below instead, so the website can draw its own page.
          */
         get: operations["PayController_pay"];
         put?: never;
@@ -1308,7 +1308,7 @@ export interface paths {
         put?: never;
         /**
          * Live price
-         * @description Saves nothing. Send the form after each change, as far as it is filled in: only service and one match (it may be empty) are needed. The same body as POST /v1/bookings.
+         * @description Saves nothing. Send the form after each change, as far as it is filled in: only service and one match (it may be empty) are needed. The same body as POST /v1/bookings. Debounce it (about 300 ms): one IP address may ask 120 times a minute.
          */
         post: operations["WebsiteController_quote"];
         delete?: never;
@@ -1328,7 +1328,7 @@ export interface paths {
         put?: never;
         /**
          * Send a request
-         * @description Saved as Pending review, and nothing is charged: Ballbandars approves it, then emails a deposit link. The price is worked out here, never taken from the form. The customer is emailed "request received" with the status link, and Ballbandars gets a New request alert. Keep status_token or status_url: it is the only way back to the request.
+         * @description Saved as Pending review, and nothing is charged: Ballbandars approves it, then emails a deposit link. The price is worked out here, never taken from the form. The customer is emailed "request received" with the status link, and Ballbandars gets a New request alert. Keep status_token or status_url: it is the only way back to the request. Send turnstile_token from the Cloudflare Turnstile widget; each token works once, so reset the widget after any answer but 201.
          */
         post: operations["WebsiteController_request"];
         delete?: never;
@@ -2197,6 +2197,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                         }[];
@@ -2427,6 +2439,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -2851,6 +2875,18 @@ export interface operations {
                             /** Format: uuid */
                             request_id: string;
                             request_number: string;
+                        }[];
+                        /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                        large_groups: {
+                            /** @description The match of this request. */
+                            match_number: number;
+                            team_name: string;
+                            /** @description Players of this team in this match, on this request and the others together. */
+                            player_count: number;
+                            /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                            request_numbers: string[];
+                            /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                            label: string;
                         }[];
                         /** @description The ⋯ menu for this row, in order. Show exactly these. */
                         actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -3291,6 +3327,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -3716,6 +3764,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -4224,6 +4284,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -4638,6 +4710,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -5047,6 +5131,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -5452,6 +5548,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -5988,6 +6096,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -6429,6 +6549,18 @@ export interface operations {
                                 request_id: string;
                                 request_number: string;
                             }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
+                            }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
                             customer_phone: string | null;
@@ -6840,6 +6972,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -7283,6 +7427,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -7730,6 +7886,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -8180,6 +8348,18 @@ export interface operations {
                                 /** Format: uuid */
                                 request_id: string;
                                 request_number: string;
+                            }[];
+                            /** @description Matches where separate requests add up to more than 6 players from one team ("Group over 6", review it). Empty for most requests. */
+                            large_groups: {
+                                /** @description The match of this request. */
+                                match_number: number;
+                                team_name: string;
+                                /** @description Players of this team in this match, on this request and the others together. */
+                                player_count: number;
+                                /** @description The other requests in the group: ["R-1047", "R-1052"]. */
+                                request_numbers: string[];
+                                /** @description "Match 1: 8 players from NC Courage with R-1047 and R-1052. More than 6: review the booking." */
+                                label: string;
                             }[];
                             /** @description The ⋯ menu for this row, in order. Show exactly these. */
                             actions: ("view" | "approve" | "copy_deposit_link" | "resend_deposit_link" | "confirm_deposit" | "send_balance_link" | "resend_balance_link" | "confirm_balance" | "mark_delivered" | "mark_unavailable" | "edit" | "cancel")[];
@@ -8944,7 +9124,10 @@ export interface operations {
     };
     PayController_pay: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Set by Stripe on the way back: paid, or back (left without paying). */
+                from?: "paid" | "back";
+            };
             header?: never;
             path: {
                 /** @description From the link: …/v1/pay/<token> */
@@ -8982,7 +9165,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description A browser, sent to Stripe. */
+            /** @description A browser, sent to Stripe. Back from Stripe: sent to the status page, …/status?token=…&paid=1 (paid or processing) or &cancelled=1 (left without paying). */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -9431,6 +9614,7 @@ export interface operations {
                             one_player_cents: number;
                             two_players_cents: number;
                             three_players_cents: number;
+                            /** @description The "4–6 players" row. The key keeps its first name. A booking takes at most 6 players of one team per match. */
                             four_plus_players_cents: number;
                         };
                         team_and_add_ons: {
@@ -9848,6 +10032,7 @@ export interface operations {
                                 one_player_cents: number;
                                 two_players_cents: number;
                                 three_players_cents: number;
+                                /** @description The "4–6 players" row. The key keeps its first name. A booking takes at most 6 players of one team per match. */
                                 four_plus_players_cents: number;
                             };
                             team_and_add_ons: {
@@ -11813,9 +11998,9 @@ export interface operations {
                             form: "players" | "team";
                             /** @description player_highlights only, else empty. Worked out per match, counting players of the same team booked for the same match by others too. */
                             group_rates: {
-                                /** @description 4 means 4 or more. */
+                                /** @description 4 means 4 to 6. */
                                 players: number;
-                                /** @description "4 or more players" */
+                                /** @description "4–6 players" */
                                 label: string;
                                 /** @description Per player, per match. */
                                 rate_cents: number;
@@ -11855,6 +12040,13 @@ export interface operations {
                             team_coverage_cents: number;
                             /** @description To pay the deposit once approved. */
                             payment_window_hours: number;
+                        };
+                        /** @description Player services: at most this many players from one club or team in one match. A bigger group is a custom quote: POST /v1/bookings refuses it with this message. */
+                        group_limit: {
+                            /** @description 6 */
+                            max_players_per_team_per_match: number;
+                            /** @description Show it when the form has more players of one team in a match: "For more than 6 players from the same team in one match, please contact Ballbandars for a custom quote." */
+                            message: string;
                         };
                         form_options: {
                             relationships: {
@@ -11977,6 +12169,21 @@ export interface operations {
                     };
                 };
             };
+            /** @description rate_limited: at most 120 requests in 1 minute from one IP address. The Retry-After header says how many seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
         };
     };
     WebsiteController_request: {
@@ -12058,6 +12265,8 @@ export interface operations {
                      * @description Make one when the form opens and send it with every try. A repeated key returns the request already made, so a double click makes one request and sends one email.
                      */
                     idempotency_key?: string;
+                    /** @description The Cloudflare Turnstile token from the form's widget. Required once Turnstile is on: without a token that passes, the answer is 400 turnstile_failed. A token works once, so reset the widget after any answer that is not 201. */
+                    turnstile_token?: string;
                 };
             };
         };
@@ -12187,7 +12396,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Field errors, keyed by path. */
+            /** @description validation_failed: field errors, keyed by path. turnstile_failed: the Turnstile token is missing, used or expired; reset the widget and send again. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12204,6 +12413,36 @@ export interface operations {
             };
             /** @description price_changed: details.quote is the new price. Show it and send again. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /** @description rate_limited: at most 20 requests in 1 hour from one IP address. The Retry-After header says how many seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Machine-readable reason, e.g. invalid_credentials. */
+                        code: string;
+                        /** @description Human-readable; safe to show. */
+                        message: string;
+                        details?: unknown;
+                    };
+                };
+            };
+            /** @description turnstile_unavailable: the robot check could not be reached. Try again soon. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

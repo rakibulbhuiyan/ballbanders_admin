@@ -9,6 +9,7 @@ import {
   type BookingMatch,
   type Overlap,
   type Overlaps,
+  largeGroupsOf,
 } from '@/api/bookings';
 import { pricingQueries } from '@/api/pricing';
 import alertBlueIcon from '@/assets/admin/icon-alert-blue.svg';
@@ -33,13 +34,41 @@ import { usePhone } from '@/lib/use-phone';
 /**
  * What needs attention on a request: conflicts and same matches, the link that is out, the
  * balance still due, that all is paid or delivered, or why it was declined, expired or cancelled.
+ * A group of more than 6 players with other requests comes first, whatever the status.
  */
-export function RequestBanners({
+export function RequestBanners(props: {
+  booking: BookingDetail;
+  /** Undefined while loading, or when the schedule could not be read. */
+  overlaps?: Overlaps;
+}) {
+  const groups = largeGroupsOf(props.booking);
+  return (
+    <>
+      {groups.length > 0 && <LargeGroupBanner groups={groups} />}
+      <StatusBanners {...props} />
+    </>
+  );
+}
+
+/**
+ * Separate requests that add up to more than 6 players from one team in a match. Nothing was
+ * changed automatically: Ballbandars reviews them (client, Jan 1, 2027).
+ */
+function LargeGroupBanner({ groups }: { groups: BookingDetail['large_groups'] }) {
+  return (
+    <Banner tone="red" icon={alertRedIcon} title="Group over 6 players · review">
+      {groups.map((group) => group.label).join(' ')}{' '}
+      The players keep the 4–6 player rate and nothing became Team Coverage.
+      Agree a custom price with the customer if needed.
+    </Banner>
+  );
+}
+
+function StatusBanners({
   booking,
   overlaps,
 }: {
   booking: BookingDetail;
-  /** Undefined while loading, or when the schedule could not be read. */
   overlaps?: Overlaps;
 }) {
   const phone = usePhone();
@@ -198,7 +227,7 @@ function SameMatchBanner(props: OverlapBannerProps) {
     if (match.rate_cents === rates.two_players_cents) return '2-player rate';
     if (match.rate_cents === rates.three_players_cents) return '3-player rate';
     if (match.rate_cents === rates.four_plus_players_cents)
-      return '4+ player rate';
+      return '4–6 player rate';
     return 'group rate';
   };
   const isGroup = found.some(({ match }) => tierOf(match) !== null);

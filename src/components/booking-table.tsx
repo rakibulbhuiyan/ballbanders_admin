@@ -6,10 +6,11 @@ import {
   type BookingCounts,
   type BookingRow,
   type BookingTab,
+  largeGroupsOf,
 } from '@/api/bookings';
 import { BookingMenu } from '@/components/booking-menu';
 import { FilterChips } from '@/components/filter-chips';
-import { FlagPill, StatusPill } from '@/components/pill';
+import { FlagPill, LargeGroupPill, StatusPill } from '@/components/pill';
 import { QueryMessage } from '@/components/query-message';
 import { cn } from '@/lib/cn';
 import { count, money, timeAgo } from '@/lib/format';
@@ -139,6 +140,7 @@ function Row({ row }: { row: BookingRow }) {
           {row.flags.map((flag) => (
             <FlagPill key={`${flag.kind}-${flag.request_id}`} flag={flag} />
           ))}
+          {largeGroupsOf(row).length > 0 && <LargeGroupPill />}
         </div>
       </td>
       <td className="py-3 pr-4 max-md:col-start-2 max-md:row-start-1">
@@ -202,6 +204,7 @@ function PhoneBookingTable({
                       plain
                     />
                   ))}
+                  {largeGroupsOf(row).length > 0 && <LargeGroupPill plain />}
                 </div>
                 <BookingMenu booking={row} />
               </div>
